@@ -1,0 +1,58 @@
+% Preâmbulo compartilhado pelos relatórios da Parte 1 e da Parte 2.
+% Compila com pdfLaTeX (local via latexmk ou no Overleaf).
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% Matemática
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{bm}
+
+% Figuras e tabelas
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{csvsimple}   % \csvautobooktabular{arquivo.csv} para tabelas simples
+
+% Números com vírgula decimal: \num{593.93} -> 593,93
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4}
+
+% As figuras ficam onde os notebooks as salvam; não copie PNGs para cá.
+% (caminhos relativos ao .tex principal, que fica em relatorio/parteN/)
+\graphicspath{{../../resultados/figuras/}}
+\newcommand{\tabelas}{../../resultados/tabelas}
+
+% Referências
+\usepackage{csquotes}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\addbibresource{../comum/referencias.bib}
+
+% Links (por último)
+\usepackage[hidelinks]{hyperref}
+\usepackage[brazilian, capitalise, noabbrev]{cleveref}
+
+% Notas de trabalho: troque \final para esconder todas.
+\usepackage{xcolor}
+\newif\iffinal \finalfalse
+\newcommand{\todo}[1]{\iffinal\else{\color{red}\textbf{[TODO:} #1\textbf{]}}\fi}
+
+% Notação do projeto
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\GammaDist}{\operatorname{Gamma}}
+\newcommand{\BetaDist}{\operatorname{Beta}}
+\newcommand{\Normal}{\mathcal{N}}
+\newcommand{\Binomial}{\operatorname{Bin}}
+\newcommand{\clA}{\texttt{client13}}
+\newcommand{\clB}{\texttt{client06}}
+
+\input{../comum/metadados}
