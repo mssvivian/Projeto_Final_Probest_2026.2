@@ -61,13 +61,16 @@
 - [x] E[θ | dados] × θ̂_MLE da 3.2 (+ MLE do treino para separar efeito da prior) → `bayes_mle_vs_posterior.csv`
 - [x] *Bônus:* prior forte e errada; sensibilidade à prior do throughput (a₀); sensibilidade a nₜ; simulação da Beta-prime; posterior × média do teste (com ruído do teste); razão de variância sem vazamento
 
-### Relatório Parte 1
-- [ ] 1. Introdução (objetivo, análises, hipóteses iniciais)
-- [ ] 2. Descrição do dataset (variáveis, unidades, período 01–30/08/2025, pré-processamento, os 7 valores inválidos)
-- [ ] 3. EDA (estatísticas + quantis, gráficos, justificativa da escolha do par e dos modelos)
-- [ ] 4. Modelagem e inferência (MLE + diagnóstico; Bayes: prior, posterior, preditiva)
-- [ ] 5. Discussão e conclusão (MLE × Bayes, previsão × teste, limitações)
-- [ ] 6. Uso de IA + link do código
+### Relatório Parte 1 (`relatorio/parte1/`)
+- [x] 1. Introdução (objetivo, análises, hipóteses iniciais)
+- [x] 2. Descrição do dataset (variáveis, unidades, período 01–30/08/2025, pré-processamento, os 7 valores inválidos)
+- [x] 3. EDA (quantis, servidores, clientes, escolha do par, estatísticas, gráficos, modelos candidatos)
+- [ ] 4. Modelagem e inferência
+  - [x] 4.1 MLE (estimadores, valores, diagnóstico, hipóteses, bônus, conclusões)
+  - [ ] 4.2 Inferência bayesiana — ainda `\todo` (treino/teste, priors, posteriores, preditiva × teste; fonte: `05_bayes.ipynb`)
+- [ ] 5. Discussão e conclusão — ainda `\todo` (MLE × Bayes, previsão × teste, limitações)
+- [ ] 6. Uso de IA + link do código — ainda `\todo`
+- [ ] Preencher o DRE da Vivian em `relatorio/comum/metadados.tex`
 
 ---
 
@@ -97,7 +100,7 @@
 - [ ] Efeito do tamanho da amostra (n ≈ 500–650) no poder do teste
 - [ ] *Bônus:* par de controle client02 × client03 (não rejeita) mostra que o teste não rejeita sempre
 
-### Relatório Parte 2
+### Relatório Parte 2 (`relatorio/parte2/` — só o esqueleto, todas as seções em `\todo`)
 - [ ] 1. Teste de hipótese (respostas aos itens)
 - [ ] 2. Discussão e conclusão (interpretação, limitações)
 - [ ] 3. Uso de IA + link do código
