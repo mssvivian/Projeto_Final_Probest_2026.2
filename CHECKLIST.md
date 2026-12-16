@@ -15,7 +15,7 @@
 
 ## 0. Pendências de organização
 - [x] `comum.py`: carregamento e limpeza compartilhados (`from comum import carregar, VARS, PAR`) — usar em todos os notebooks
-- [x] Conclusão do `02_escolha_grupos` atualizada para client13 × client06, com avaliação final de todos os clientes (KS, estabilidade, LRT contra o client13) → `resultados/tabelas/avaliacao_final_clientes.csv`
+- [x] Conclusão do `02_escolha_grupos` atualizada para client13 × client06 (critérios: estabilidade no tempo, forma do RTT e contraste entre os grupos; sem olhar o resultado do LRT)
 - [x] Link do repositório em `relatorio/comum/metadados.tex`
 - [x] Criar `requirements.txt` (testado num ambiente limpo com Python 3.11)
 - [x] Origem dos dados documentada: `ndt_tests_corrigido.csv` fornecido pela professora (o enunciado o chama de `ndt_tests_tratado.csv`)
