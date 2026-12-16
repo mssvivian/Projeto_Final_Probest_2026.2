@@ -47,19 +47,16 @@
 - [x] Nesses testes do server07 só o download vai longe (upload perto) → cada direção é separada pelo próprio RTT
 - [x] Ajuste por grupo (perto/longe) no client06: melhora no grupo perto, piora no longe → `mle_ajuste_por_grupo_client06.csv`
 
-### 3.3 Inferência Bayesiana
-- [ ] Divisão treino/teste 70/30 **cronológica**, por cliente (justificar)
-- [ ] Decidir e justificar: σ² e k da likelihood estimados no **treino** (evita usar o teste)
-- [ ] Perda: converter fração em contagem Xₜ = round(fração × 1000); declarar nₜ e n_tot
-- [ ] Priors e justificativa dos hiperparâmetros:
-  - [ ] RTT: μ ~ N(μ₀, τ₀²), fracamente informativa
-  - [ ] Throughput: β ~ Gamma(a₀, b₀), fracamente informativa
-  - [ ] Perda: p ~ Beta(a₀, b₀), ex.: Beta(1, 1)
-- [ ] Parâmetros da posterior (μₙ, τₙ²; aₙ, bₙ) para as 5 variáveis × 2 clientes
-- [ ] Preditiva posterior: fórmula, E[Y_novo | dados], Var[Y_novo | dados]
-- [ ] Tabela: média/variância preditiva × média/variância real do teste — e interpretar
-- [ ] Tabela: E[θ | dados] × θ̂_MLE — discutir efeito da prior
-- [ ] *Bônus:* mostrar o efeito de uma prior forte; sensibilidade a nₜ (100 / 1000 / 10000)
+### 3.3 Inferência Bayesiana (`05_bayes.ipynb`) — feito, revisar textos
+- [x] Divisão treino/teste 70/30 **cronológica**, por cliente (justificada)
+- [x] σ² e k da likelihood = MLE da seção 3.2 (conforme o enunciado; vazamento comentado no notebook)
+- [x] Perda em contagem Xₜ = round(fração × 1000); nₜ e n_tot declarados
+- [x] Priors fracamente informativas e justificadas: N(50, 100²) · Gamma(3, 1500/k) (k/E[β] = 500 Mbps; throughput médio a priori: IC95 208–2425, mediana 561, média 750; não depende de k) · Beta(1, 1)
+- [x] Parâmetros da posterior → `resultados/tabelas/bayes_posterior.csv`
+- [x] Preditiva posterior: fórmulas, E e Var (conferidas com o scipy)
+- [x] Preditiva × teste: média, variância, cobertura do IC 95% → `bayes_preditiva_vs_teste.csv` + figura
+- [x] E[θ | dados] × θ̂_MLE da 3.2 (+ MLE do treino para separar efeito da prior) → `bayes_mle_vs_posterior.csv`
+- [x] *Bônus:* prior forte e errada; sensibilidade à prior do throughput (a₀); sensibilidade a nₜ; simulação da Beta-prime; posterior × média do teste (com ruído do teste); razão de variância sem vazamento
 
 ### Relatório Parte 1
 - [ ] 1. Introdução (objetivo, análises, hipóteses iniciais)
