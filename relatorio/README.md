@@ -20,6 +20,20 @@ relatorio/
 
 ## Compilar
 
+Jeito mais fácil: rodar o script, que instala o LaTeX se faltar, compila e abre o PDF.
+
+```
+# Windows (PowerShell, dentro de relatorio/)
+powershell -ExecutionPolicy Bypass -File .\compilar.ps1          # Parte 1
+powershell -ExecutionPolicy Bypass -File .\compilar.ps1 parte2   # Parte 2
+
+# Linux (dentro de relatorio/)
+bash compilar.sh          # Parte 1
+bash compilar.sh parte2   # Parte 2
+```
+
+Manualmente:
+
 Requer uma distribuição TeX (MiKTeX ou TeX Live) com `latexmk` e `biber`.
 
 ```

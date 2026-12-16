@@ -1,4 +1,31 @@
 \section{Introdução}
 \label{sec:introducao}
 
-\todo{Objetivo do trabalho, análises realizadas e hipóteses iniciais \cite{enunciado2026}.}
+Este trabalho analisa medições de desempenho de rede coletadas com a ferramenta NDT \cite{ndt}:
+throughput de download e de upload, RTT (\emph{round-trip time}) de cada direção e fração de pacotes perdidos,
+medidos em testes entre 13 clientes e 7 servidores ao longo de agosto de 2025 \cite{enunciado2026}.
+
+O objetivo é descrever estatisticamente essas variáveis e ajustar modelos probabilísticos simples a elas,
+avaliando até onde esses modelos representam os dados.
+O trabalho segue três etapas:
+\begin{enumerate}
+  \item \textbf{Análise exploratória} (\cref{sec:eda}): estatísticas descritivas e quantis por cliente e por servidor,
+        escolha de dois clientes com comportamentos distintos (\clA{} e \clB{}) e, para eles,
+        histogramas, boxplots, gráficos de dispersão e a escolha de um modelo candidato para cada variável.
+  \item \textbf{Máxima verossimilhança} (\cref{sec:mle}): estimação dos parâmetros
+        (Gamma para throughput, Normal para RTT, Binomial para a perda) e diagnóstico do ajuste
+        com histograma, densidade ajustada e QQ plot.
+  \item \textbf{Inferência bayesiana} (\cref{sec:bayes}): modelos conjugados ajustados em 70\% dos dados de cada cliente
+        e avaliação da distribuição preditiva nos 30\% restantes.
+\end{enumerate}
+
+\paragraph{Hipóteses iniciais.}
+Antes da análise, esperávamos que
+(i)~o RTT dependesse sobretudo da distância entre cliente e servidor, de modo que clientes que falam com servidores
+próximos e distantes teriam distribuições com mais de um pico;
+(ii)~o throughput fosse limitado pelo plano contratado de cada cliente, e não pelo servidor;
+(iii)~a perda de pacotes fosse pequena e concentrada perto de zero;
+e (iv)~o comportamento de cada cliente fosse estável ao longo do mês, o que justificaria tratar os testes como
+observações independentes e identicamente distribuídas.
+A análise confirma (i), confirma (ii) só em parte, porque o servidor distante também reduz o throughput,
+e mostra exceções a (iii) e (iv), discutidas nas seções seguintes.

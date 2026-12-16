@@ -1,6 +1,46 @@
 \section{Descrição do dataset}
 \label{sec:dataset}
 
-\todo{Variáveis e unidades, período de coleta (01--30/08/2025), pré-processamento
-(conversão para Mbps, ms e fração de perda; os 7 testes com código $-1$) \cite{ndt}.
-Fonte: \texttt{01\_eda.ipynb}, \texttt{comum.py}.}
+Usamos o arquivo \texttt{ndt\_tests\_corrigido.csv}, fornecido pela professora
+(o enunciado o chama de \texttt{ndt\_tests\_tratado.csv}).
+Ele tem \num{7087} testes, feitos entre 01/08/2025 e 30/08/2025 (horários em UTC),
+por 13 clientes (\texttt{client01} a \texttt{client13}, de 461 a 664 testes cada)
+com 7 servidores (\texttt{server01} a \texttt{server07}).
+O \texttt{server07} recebe 53\% dos testes (\num{3746}); os demais recebem entre 536 e 579.
+
+\begin{table}[H]
+  \centering
+  \caption{Variáveis do dataset e unidades usadas na análise.}
+  \label{tab:variaveis}
+  \begin{tabular}{lll}
+    \toprule
+    Coluna original & Descrição & Unidade na análise \\
+    \midrule
+    \texttt{timestamp} & data e hora do teste & UTC \\
+    \texttt{download\_throughput\_bps} & throughput de download & Mbps ($\div 10^6$) \\
+    \texttt{upload\_throughput\_bps} & throughput de upload & Mbps ($\div 10^6$) \\
+    \texttt{rtt\_download\_sec} & RTT medido no teste de download & ms ($\times 1000$) \\
+    \texttt{rtt\_upload\_sec} & RTT medido no teste de upload & ms ($\times 1000$) \\
+    \texttt{packet\_loss\_percent} & perda de pacotes & fração em $[0,1]$ ($\div 100$) \\
+    \texttt{client}, \texttt{server} & identificadores & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Pré-processamento.}
+O carregamento e a limpeza estão no módulo \texttt{comum.py}, usado por todos os notebooks:
+\begin{itemize}
+  \item \textbf{Valores inválidos.} Sete testes têm códigos de falha ($-1$, ou $-0{,}001$ no RTT) em alguma coluna:
+        dois sem a medida de upload e cinco sem a de download e a perda.
+        Só a célula inválida é tratada como ausente (NaN); o restante do teste é mantido.
+        Por isso o número de observações varia um pouco entre variáveis
+        (no \clB{}, por exemplo, 534 testes de download e 533 de upload).
+  \item \textbf{Unidades.} As conversões da \cref{tab:variaveis} são só de legibilidade; a perda em fração é
+        a forma usada pelo modelo Binomial, em que a contagem de pacotes perdidos é
+        $x_t = \mathrm{round}(\text{fração}_t \times n_t)$ com $n_t = 1000$ pacotes por teste
+        (o dataset não informa o número de pacotes; ver \cref{sec:mle}).
+  \item \textbf{Ordem temporal.} Os testes são ordenados pelo \texttt{timestamp}, o que é necessário para
+        a divisão cronológica treino/teste da \cref{sec:bayes}.
+\end{itemize}
+Nenhum outro valor foi removido: valores extremos (por exemplo, RTT de \SI{117}{ms} no \clA{})
+são medidas válidas e fazem parte do que os modelos precisam descrever.
