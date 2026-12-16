@@ -2,3 +2,19 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .venv/
+
+# LaTeX (relatorio/): o PDF e os auxiliares são gerados; versione só o fonte
+relatorio/**/build/
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot

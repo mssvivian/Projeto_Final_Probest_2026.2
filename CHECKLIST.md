@@ -15,26 +15,29 @@
 
 ## 0. Pendências de organização
 - [x] `comum.py`: carregamento e limpeza compartilhados (`from comum import carregar, VARS, PAR`) — usar em todos os notebooks
-- [ ] Atualizar a conclusão do `02_escolha_grupos` (ainda cita client13 × client12 / client01) e incluir a avaliação final: ajuste (KS), estabilidade e LRT de todos os grupos
+- [x] Conclusão do `02_escolha_grupos` atualizada para client13 × client06 (critérios: estabilidade no tempo, forma do RTT e contraste entre os grupos; sem olhar o resultado do LRT)
+- [x] Link do repositório em `relatorio/comum/metadados.tex`
 - [x] Criar `requirements.txt` (testado num ambiente limpo com Python 3.11)
 - [x] Origem dos dados documentada: `ndt_tests_corrigido.csv` fornecido pela professora (o enunciado o chama de `ndt_tests_tratado.csv`)
-- [ ] `01_eda` e `02_escolha_grupos` ainda não usam `comum.py`
-- [ ] Publicar o repositório no GitHub (o relatório pede o link do código)
-- [ ] Definir formato do relatório (LaTeX/Overleaf, Word, Google Docs…)
+- [x] `01_eda` e `02_escolha_grupos` passaram a usar `comum.py`
+- [x] Publicar o repositório no GitHub: https://github.com/mssvivian/Projeto_Final_Probest_2026.2 (conferir se está público antes da entrega)
+- [x] Formato do relatório: LaTeX (`relatorio/comum/`: preâmbulo, metadados, referências; `relatorio/parte1/` e `relatorio/parte2/` ainda vazios)
 
 ---
 
 ## PARTE 1
 
-### 3.1 EDA (`03_modelagem` ou `03_eda_par`)
-- [ ] Texto: comentar diferenças entre clientes e entre servidores (usar tabelas do `01_eda`)
-- [ ] Texto: justificar os quantis (cauda inferior p/ throughput, cauda superior p/ RTT e perda)
-- [ ] Para client13 e client06, as 5 variáveis:
-  - [ ] histogramas
-  - [ ] boxplots
-  - [ ] scatter plot (sugestão: throughput download × RTT download — mostra os grupos perto/longe)
-- [ ] Comentar as distribuições (bimodalidade do client06 por causa dos servidores distantes; client13 homogêneo; teto do plano)
-- [ ] Tabela de modelos candidatos: forma observada · candidatos testados (AIC) · modelo adotado · justificativa · limitação esperada
+### 3.1 EDA (`03_eda_par.ipynb`) — feito, revisar textos
+- [x] Texto: comentar diferenças entre clientes e entre servidores (usa as tabelas do `01_eda`; servidores em 3 blocos: 01–03 perto, 04–06 longe, server07 misto)
+- [x] Texto: justificar os quantis (cauda inferior p/ throughput, cauda superior p/ RTT e perda; p99 ainda tem 5–6 testes)
+- [x] Estatísticas do par com quantis 0,01–0,99, CV e assimetria → `eda_par_estatisticas.csv`
+- [x] Para client13 e client06, as 5 variáveis:
+  - [x] histogramas → `eda_par_histogramas.png` (+ client06 empilhado por servidor: `eda_par_hist_client06_por_servidor.png`)
+  - [x] boxplots → `eda_par_boxplots.png`
+  - [x] scatter plot: throughput × RTT (download e upload) e perda × RTT, cor = grupo de servidor → `eda_par_scatter.png` + `eda_par_correlacao_spearman.csv`
+- [x] Comentar as distribuições (bimodalidade do client06 por causa dos servidores distantes; client13 homogêneo; teto do plano)
+- [x] Tabela de modelos candidatos: forma observada · candidatos testados (AIC) · modelo adotado · justificativa · limitação esperada → `eda_par_aic_candidatos.csv`
+  - AIC: throughput → Weibull (13) / Normal (06); RTT → Lognormal nos dois (Normal é a pior); perda → Beta-Binomial. Modelos adotados mantidos pela conjugação e pelo LRT fechado
 
 ### 3.2 MLE (`04_mle.ipynb`) — feito, revisar textos
 - [x] Escrever os estimadores (Normal, Gamma com Newton–Raphson, Binomial)
