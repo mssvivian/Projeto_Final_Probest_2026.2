@@ -1,6 +1,13 @@
 \section{Uso de ferramentas de IA e código}
 \label{sec:ia-codigo}
 
-\todo{Quais ferramentas de IA foram usadas, em quê e como o resultado foi verificado.}
+Usamos um assistente de IA (Claude, da Anthropic, via Claude Code) como apoio para escrever o notebook \texttt{06\_lrt.ipynb},
+revisar as demonstrações das estatísticas $-2\log\Lambda$ e redigir e organizar este relatório em LaTeX.
+A escolha do par, a forma de estimar $k$ e $\sigma^2$ e a interpretação dos resultados foram discutidas e decididas pelo grupo.
 
-Código: \linkcodigo.
+As saídas foram verificadas de forma independente:
+as fórmulas fechadas de $W$ foram conferidas, no próprio notebook, contra $-2\log(L_0/L_1)$ calculado diretamente com as densidades do \texttt{scipy};
+o $\hat k$ comum foi obtido com o mesmo Newton--Raphson já validado na Parte 1;
+e a decisão do throughput foi confirmada com um teste que não depende das hipóteses do modelo (Welch).
+
+Código, dados e tabelas: \linkcodigo{} (notebook \texttt{06\_lrt.ipynb}; resultados em \texttt{resultados/tabelas/lrt\_*.csv}).

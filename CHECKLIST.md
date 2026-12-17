@@ -65,42 +65,46 @@
 - [x] 1. Introdução (objetivo, análises, hipóteses iniciais)
 - [x] 2. Descrição do dataset (variáveis, unidades, período 01–30/08/2025, pré-processamento, os 7 valores inválidos)
 - [x] 3. EDA (quantis, servidores, clientes, escolha do par, estatísticas, gráficos, modelos candidatos)
-- [ ] 4. Modelagem e inferência
+- [x] 4. Modelagem e inferência
   - [x] 4.1 MLE (estimadores, valores, diagnóstico, hipóteses, bônus, conclusões)
-  - [ ] 4.2 Inferência bayesiana — ainda `\todo` (treino/teste, priors, posteriores, preditiva × teste; fonte: `05_bayes.ipynb`)
-- [ ] 5. Discussão e conclusão — ainda `\todo` (MLE × Bayes, previsão × teste, limitações)
-- [ ] 6. Uso de IA + link do código — ainda `\todo`
-- [ ] Preencher o DRE da Vivian em `relatorio/comum/metadados.tex`
+  - [x] 4.2 Inferência bayesiana (treino/teste, priors, posteriores, preditiva × teste, MLE × Bayes, bônus)
+- [x] 5. Discussão e conclusão (MLE × Bayes, previsão × teste, limitações)
+- [x] 6. Uso de IA + link do código
+- [x] Preencher o DRE da Vivian em `relatorio/comum/metadados.tex`
 
 ---
 
 ## PARTE 2 — Teste de hipótese
 
-- [ ] Justificar a escolha do par com referência à EDA
-- [ ] Definir como estimar k e σ² (sugestão: MLE com os dados dos dois clientes juntos) e justificar
+- [x] Justificar a escolha do par com referência à EDA
+- [x] Definir como estimar k e σ²: MLE do parâmetro comum sob H₁ (σ² dentro dos grupos; k com uma taxa por cliente) → `06_lrt.ipynb`
 
 ### 6.1 LRT — throughput (Gamma)
-- [ ] Verossimilhança sob H₀
-- [ ] Verossimilhança sob H₁
-- [ ] Demonstrar: −2 log Λ = 2k [n_A log(Ȳ/Ȳ_A) + n_B log(Ȳ/Ȳ_B)]
-- [ ] Calcular Ȳ_A, Ȳ_B, Ȳ, k̂, W_obs; comparar com χ²₁;₀,₉₅ = 3,841; decidir
-- [ ] Discutir a sensibilidade a k (cálculo prévio: k̂ conjunto = 4,05 → W = 0,98, não rejeita; rejeitaria com k ≥ 15,9; com o k̂ do client13 = 349, rejeição enorme)
-- [ ] *Bônus:* repetir para upload
+- [x] Verossimilhança sob H₀
+- [x] Verossimilhança sob H₁
+- [x] Demonstrar: −2 log Λ = 2k [n_A log(Ȳ/Ȳ_A) + n_B log(Ȳ/Ȳ_B)]
+- [x] Calcular Ȳ_A, Ȳ_B, Ȳ, k̂, W_obs; comparar com χ²₁;₀,₉₅ = 3,841; decidir
+- [x] Discutir a sensibilidade a k (cálculo prévio: k̂ conjunto = 4,05 → W = 0,98, não rejeita; rejeitaria com k ≥ 15,9; com o k̂ do client13 = 349, rejeição enorme)
+- [x] *Bônus:* repetir para upload
 
 ### 6.2 LRT — RTT (Normal)
-- [ ] Verossimilhança sob H₀
-- [ ] Verossimilhança sob H₁
-- [ ] Demonstrar: W = (1/σ²) · n_A n_B/(n_A + n_B) · (Ȳ_A − Ȳ_B)²
-- [ ] Calcular Ȳ_A, Ȳ_B, n_A, n_B, σ̂², W_obs; comparar com 3,841; decidir
-- [ ] *Bônus:* repetir para RTT de upload
+- [x] Verossimilhança sob H₀
+- [x] Verossimilhança sob H₁
+- [x] Demonstrar: W = (1/σ²) · n_A n_B/(n_A + n_B) · (Ȳ_A − Ȳ_B)²
+- [x] Calcular Ȳ_A, Ȳ_B, n_A, n_B, σ̂², W_obs; comparar com 3,841; decidir
+- [x] *Bônus:* repetir para RTT de upload
 
 ### Discussão da Parte 2
-- [ ] Download não rejeita H₀ (médias ~594 × ~611) apesar de distribuições muito diferentes → o teste só compara médias e assume o mesmo k
-- [ ] Hipóteses violadas: mesma forma/variância nos dois grupos, independência, bimodalidade do client06
-- [ ] Efeito do tamanho da amostra (n ≈ 500–650) no poder do teste
-- [ ] *Bônus:* par de controle client02 × client03 (não rejeita) mostra que o teste não rejeita sempre
+- [x] Download não rejeita H₀ (médias ~594 × ~611) apesar de distribuições muito diferentes → o teste só compara médias e assume o mesmo k
+- [x] Hipóteses violadas: mesma forma/variância nos dois grupos, independência, bimodalidade do client06
+- [x] Efeito do tamanho da amostra (n ≈ 500–650) no poder do teste
+- [x] *Bônus:* par de controle client02 × client03: download e RTT não rejeitam; upload rejeita (W = 6,3, diferença de 7%)
 
-### Relatório Parte 2 (`relatorio/parte2/` — só o esqueleto, todas as seções em `\todo`)
-- [ ] 1. Teste de hipótese (respostas aos itens)
-- [ ] 2. Discussão e conclusão (interpretação, limitações)
-- [ ] 3. Uso de IA + link do código
+### Relatório Parte 2 (`relatorio/parte2/`)
+- [x] 1. Teste de hipótese (respostas aos itens)
+- [x] 2. Discussão e conclusão (interpretação, limitações)
+- [x] 3. Uso de IA + link do código
+
+## Antes da entrega
+- [ ] Conferir se o repositório no GitHub está público
+- [ ] Revisão final dos dois PDFs pelo grupo; trocar `\finalfalse` por `\finaltrue` em `relatorio/comum/preambulo.tex`

@@ -234,5 +234,209 @@ O que os modelos acertam é a \textbf{média}; o que falha é a dispersão e a f
 \subsection{Inferência bayesiana}
 \label{sec:bayes}
 
-\todo{Divisão treino/teste 70/30 cronológica, priors e justificativa, posteriores,
-preditiva posterior e comparação com o teste. Fonte: \texttt{05\_bayes.ipynb}.}
+Fonte: \texttt{05\_bayes.ipynb}.
+Para cada variável, um parâmetro é desconhecido ($\mu$ no RTT, a taxa $\beta$ no throughput, $p$ na perda)
+e recebe uma prior conjugada; o outro parâmetro da likelihood é fixado no MLE da \cref{sec:mle}, como pede o enunciado.
+
+\subsubsection{Divisão treino/teste e parâmetros fixos}
+
+A divisão 70/30 é \textbf{cronológica}, dentro de cada cliente: os primeiros 70\% dos testes formam o treino e os últimos 30\%, o teste.
+Assim a previsão é feita para um período futuro, como numa previsão real, e não para testes sorteados no meio do treino.
+\begin{itemize}
+  \item \clA{}: treino com 450 testes (01/08 a 22/08) e teste com 194 (22/08 a 30/08);
+  \item \clB{}: treino com 373 testes (05/08 a 23/08) e teste com 161 (23/08 a 30/08).
+\end{itemize}
+Os parâmetros fixos são $\sigma^2 = \hat\sigma^2_{\text{MLE}}$ (RTT), $k = \hat k_{\text{MLE}}$ (throughput), ambos da \cref{tab:mle},
+e $n_t = 1000$ pacotes por teste (perda), de modo que $n_{\text{tot}} = 1000\,n$: \num{450000} pacotes no \clA{} e \num{373000} no \clB{}.
+Como o MLE da \cref{sec:mle} usou todos os testes, $\sigma^2$ e $k$ carregam um pouco de informação do período de teste;
+isso afeta só a variância da preditiva e é medido adiante.
+
+\subsubsection{Priors}
+
+As três priors são \textbf{fracamente informativas}: usam só ordens de grandeza de redes e pesam no máximo o equivalente a cerca de 2 testes.
+\begin{itemize}
+  \item \textbf{RTT:} $\mu \sim \Normal(\mu_0 = 50,\ \tau_0^2 = 100^2)$, em ms. Um RTT típico de internet, com desvio que cobre
+        de conexões locais (\SI{\approx 1}{ms}) a intercontinentais (\SI{\approx 250}{ms}).
+        A prior vale $\sigma^2/\tau_0^2$ testes: 0,003 no \clA{} e 0,32 no \clB{}.
+  \item \textbf{Throughput:} $\beta \sim \GammaDist(a_0 = 3,\ b_0 = 1500/k)$.
+        Como $\beta$ (em 1/Mbps) é difícil de interpretar, a prior foi pensada para o throughput médio $k/\beta$:
+        $b_0$ faz $k/\E[\beta] = 500$~Mbps, o meio da faixa de planos residenciais, e $a_0 = 3$ dá ao throughput médio
+        um intervalo a priori de 95\% entre 208 e \SI{2425}{Mbps} (mediana 561, média \SI{750}{Mbps}).
+        Escrevendo $\beta = (k/1500)\,G$ com $G \sim \GammaDist(3,1)$, o throughput médio é $1500/G$,
+        cuja distribuição \textbf{não depende de $k$}: a prior é a mesma para os dois clientes, e $k$ só traduz a prior para a escala de $\beta$.
+  \item \textbf{Perda:} $p \sim \BetaDist(1, 1)$, a uniforme em $[0,1]$, equivalente a 2 pacotes fictícios (1 perdido, 1 entregue).
+\end{itemize}
+
+\subsubsection{Posterior}
+
+As atualizações conjugadas são
+\begin{align*}
+  \text{RTT:} \quad & \tau_n^2 = \Big(\frac{1}{\tau_0^2} + \frac{n}{\sigma^2}\Big)^{-1}, \qquad
+                      \mu_n = \tau_n^2\Big(\frac{\mu_0}{\tau_0^2} + \frac{n\bar r}{\sigma^2}\Big); \\
+  \text{Throughput:} \quad & a_n = a_0 + nk, \qquad b_n = b_0 + \textstyle\sum_i y_i, \qquad
+                      \E[\beta \mid y] = a_n/b_n, \quad \Var[\beta \mid y] = a_n/b_n^2; \\
+  \text{Perda:} \quad & a_n = a_0 + x_{\text{tot}}, \qquad b_n = b_0 + n_{\text{tot}} - x_{\text{tot}}, \qquad
+                      \E[p \mid D] = a_n/(a_n + b_n).
+\end{align*}
+
+\begin{table}[H]
+  \centering
+  \caption{Parâmetros da posterior (dados de treino). Para o throughput, a última coluna traz também o throughput médio a posteriori,
+           $\E[k/\beta \mid y] = k\,b_n/(a_n-1)$, em Mbps.}
+  \label{tab:posterior}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrll}
+    \toprule
+    Cliente & Variável & $n$ & Posterior & Média (DP) a posteriori \\
+    \midrule
+    \multirow{5}{*}{\clA{}}
+      & Download & 450 & $\beta \sim \GammaDist(\num{156955},\ \num{267353})$ & $\beta$: \num{0.58707} (\num{0.00148}); 594,1 Mbps \\
+      & Upload   & 450 & $\beta \sim \GammaDist(\num{77914},\ \num{132669})$   & $\beta$: \num{0.58728} (\num{0.00210}); 294,8 Mbps \\
+      & RTT down & 450 & $\mu \sim \Normal(11{,}71,\ 0{,}071)$                 & 11,71 (0,27) ms \\
+      & RTT up   & 450 & $\mu \sim \Normal(12{,}79,\ 0{,}055)$                 & 12,79 (0,24) ms \\
+      & Perda    & 450 & $p \sim \BetaDist(\num{23938},\ \num{426064})$       & \num{0.05320} (\num{0.00033}) \\
+    \midrule
+    \multirow{5}{*}{\clB{}}
+      & Download & 373 & $\beta \sim \GammaDist(721{,}2,\ \num{228767})$       & $\beta$: \num{0.003152} (\num{0.000117}); 611,6 Mbps \\
+      & Upload   & 372 & $\beta \sim \GammaDist(\num{1261.3},\ \num{225484})$  & $\beta$: \num{0.005594} (\num{0.000158}); 605,2 Mbps \\
+      & RTT down & 373 & $\mu \sim \Normal(47{,}24,\ 8{,}55)$                  & 47,24 (2,92) ms \\
+      & RTT up   & 372 & $\mu \sim \Normal(35{,}02,\ 7{,}16)$                  & 35,02 (2,67) ms \\
+      & Perda    & 373 & $p \sim \BetaDist(\num{3206},\ \num{369796})$         & \num{0.00860} (\num{0.00015}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Em todos os casos a posterior fica praticamente na estatística do treino ($\mu_n \approx \bar r$, $\E[k/\beta \mid y] \approx \bar y$,
+$\E[p \mid D] \approx x_{\text{tot}}/n_{\text{tot}}$), porque a prior é fraca diante de centenas de testes.
+
+\subsubsection{Distribuição preditiva}
+
+A preditiva é a distribuição de um \textbf{teste novo}. Ela combina a variação natural entre testes (a likelihood) com a incerteza que resta sobre o parâmetro (a posterior):
+\begin{itemize}
+  \item \textbf{RTT:} $R_{\text{novo}} \mid r \sim \Normal(\mu_n,\ \sigma^2 + \tau_n^2)$, com $\E = \mu_n$ e $\Var = \sigma^2 + \tau_n^2$.
+  \item \textbf{Throughput:} Beta-prime escalada, $Y_{\text{novo}} = b_n X$ com $X \sim \text{BetaPrime}(k, a_n)$, e
+        \[
+          \E[Y_{\text{novo}} \mid y] = \frac{k\,b_n}{a_n - 1}, \qquad
+          \Var[Y_{\text{novo}} \mid y] = \frac{k(k + a_n - 1)\,b_n^2}{(a_n - 1)^2(a_n - 2)} .
+        \]
+        É a Gamma do throughput com $\beta$ incerto. Uma simulação em dois passos (sortear $\beta$ da posterior e depois $y \sim \GammaDist(k, \beta)$)
+        reproduz a fórmula (\cref{fig:betaprime}).
+  \item \textbf{Perda:} $X_{\text{novo}} \mid D \sim \text{BetaBinomial}(n_\star = 1000,\ a_n,\ b_n)$, com
+        \[
+          \E[X_{\text{novo}} \mid D] = n_\star\frac{a_n}{a_n+b_n}, \qquad
+          \Var[X_{\text{novo}} \mid D] = n_\star\frac{a_n b_n (a_n + b_n + n_\star)}{(a_n+b_n)^2(a_n+b_n+1)} .
+        \]
+\end{itemize}
+As fórmulas de média e variância foram conferidas com o \texttt{scipy}.
+Como depois de centenas de testes a incerteza sobre o parâmetro é pequena (o DP de $\beta$ é 0,25\% do seu valor no \clA{} e 3,7\% no \clB{};
+no RTT de download do \clA{}, $\tau_n^2 = 0{,}07$ contra $\sigma^2 = 32$~ms$^2$), quase toda a largura da preditiva vem da variação natural dos dados.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{bayes_betaprime_simulacao.png}
+  \caption{Preditiva do throughput de download: simulação em dois passos, fórmula da Beta-prime e Gamma com $\beta$ fixo em $\E[\beta \mid y]$.}
+  \label{fig:betaprime}
+\end{figure}
+
+\subsubsection{Preditiva $\times$ dados de teste}
+
+A \cref{tab:preditiva} compara a média e a variância da preditiva com as do período de teste.
+Como complemento, a cobertura é a fração dos testes reais dentro do intervalo preditivo de 95\%.
+
+\begin{table}[H]
+  \centering
+  \caption{Preditiva (só treino) $\times$ período de teste. Throughput em Mbps, RTT em ms, perda em pacotes por 1000.
+           Razão = variância do teste / variância preditiva (1 = acerto; $>1$ = preditiva estreita demais).}
+  \label{tab:preditiva}
+  \small
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    Cliente & Variável & \multicolumn{2}{c}{Média} & \multicolumn{2}{c}{DP} & Razão & IC 95\% preditivo & Cobertura \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+     & & pred. & teste & pred. & teste & & & \\
+    \midrule
+    \multirow{5}{*}{\clA{}}
+      & Download & 594,1 & 593,5 & 31,8 & 21,5 & 0,46 & $[533, 658]$   & 99,5\% \\
+      & Upload   & 294,8 & 294,7 & 22,4 & 20,3 & 0,82 & $[253, 340]$   & 98,5\% \\
+      & RTT down & 11,7  & 11,8  & 5,7  & 5,5  & 0,96 & $[0{,}6; 22{,}8]$ & 99,0\% \\
+      & RTT up   & 12,8  & 13,4  & 5,0  & 7,9  & 2,49 & $[3{,}0; 22{,}6]$ & 97,4\% \\
+      & Perda    & 53,2  & 53,8  & 7,1  & 12,4 & 3,04 & $[40, 68]$     & 79,9\% \\
+    \midrule
+    \multirow{5}{*}{\clB{}}
+      & Download & 611,6 & 611,3 & 441,7 & 338,8 & 0,59 & $[70, 1732]$  & 95,7\% \\
+      & Upload   & 605,2 & 614,0 & 329,6 & 247,6 & 0,56 & $[141, 1402]$ & 100\% \\
+      & RTT down & 47,2  & 45,7  & 56,6  & 52,6  & 0,87 & $[-64, 158]$  & 100\% \\
+      & RTT up   & 35,0  & 30,7  & 51,7  & 47,0  & 0,83 & $[-66, 136]$  & 100\% \\
+      & Perda    & 8,6   & 7,7   & 2,9   & 8,6   & 8,68 & $[3, 15]$     & 43,5\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{bayes_preditiva_vs_teste.png}
+  \caption{Histograma do período de teste (barras), densidade preditiva (curva), média prevista (tracejada) e média real do teste (pontilhada).}
+  \label{fig:preditiva}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{A média é bem prevista}: erro abaixo de 1,5\% em 6 das 10 variáveis. As maiores diferenças são no RTT de upload
+        ($-4{,}9\%$ no \clA{}, $+14\%$ no \clB{}) e na perda do \clB{} ($+11\%$). Considerando o ruído da própria média do teste
+        (desvio padrão empírico $s_{\text{teste}}/\sqrt m$ somado ao da posterior), nenhuma diferença passa de $|z| = 1{,}3$:
+        não há evidência de mudança de comportamento entre treino e teste.
+  \item \textbf{A variância depende do modelo}, como a \cref{sec:mle} antecipou.
+        Na \textbf{Normal} a razão fica entre 0,83 e 0,96, exceto no RTT de upload do \clA{} (2,5), causado por dois testes isolados
+        (89 e \SI{80}{ms}) do período de teste. Parte do acerto é circular: com $\sigma^2$ estimado só no treino,
+        as razões dos casos bons quase não mudam (0,77 a 0,94), mas a do RTT de upload do \clA{} vai a 7,1.
+        A \textbf{Gamma superestima} a variância (razão 0,46 a 0,82): os dados têm assimetria negativa (teto do plano e quedas ocasionais),
+        e as quedas reduzem $\hat k$. A \textbf{Binomial subestima} a variância por 3,0$\times$ e 8,7$\times$ (sobredispersão).
+  \item \textbf{A cobertura falha nos dois sentidos}: é baixa demais na perda (80\% e 43\%) e ``boa demais'' no \clB{},
+        onde os intervalos são tão largos que incluem RTT negativo e downloads acima de \SI{1,7}{Gbps}.
+        Na \cref{fig:preditiva}, a média prevista do RTT do \clB{} cai no vazio entre os dois picos, onde não há nenhum teste.
+\end{itemize}
+
+\subsubsection{Efeito da prior e bônus}
+
+A \cref{tab:mle-bayes} compara $\E[\theta \mid \text{treino}]$ com o $\hat\theta_{\text{MLE}}$ da \cref{sec:mle}
+e separa as duas causas da diferença com o MLE calculado só no treino.
+
+\begin{table}[H]
+  \centering
+  \caption{Média da posterior $\times$ MLE. ``Efeito da prior'' = posterior $\times$ MLE do treino (mesmos dados);
+           ``efeito do treino'' = MLE do treino $\times$ MLE com todos os dados. Diferenças relativas em \%.}
+  \label{tab:mle-bayes}
+  \small
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Cliente & Parâmetro & MLE (todos) & $\E[\theta \mid \text{treino}]$ & Diferença & Efeito da prior & Efeito do treino \\
+    \midrule
+    \multirow{5}{*}{\clA{}}
+      & $\beta$ down & \num{0.58724} & \num{0.58707} & $-0{,}03$ & $0{,}0003$ & $-0{,}03$ \\
+      & $\beta$ up   & \num{0.58737} & \num{0.58728} & $-0{,}01$ & $-0{,}003$ & $-0{,}01$ \\
+      & $\mu$ down   & 11,748 & 11,711 & $-0{,}32$ & $0{,}002$ & $-0{,}32$ \\
+      & $\mu$ up     & 12,986 & 12,790 & $-1{,}51$ & $0{,}002$ & $-1{,}51$ \\
+      & $p$          & \num{0.05336} & \num{0.05320} & $-0{,}32$ & $0{,}004$ & $-0{,}32$ \\
+    \midrule
+    \multirow{5}{*}{\clB{}}
+      & $\beta$ down & \num{0.003150} & \num{0.003152} & $0{,}08$ & $0{,}08$ & $0{,}01$ \\
+      & $\beta$ up   & \num{0.005566} & \num{0.005594} & $0{,}49$ & $0{,}04$ & $0{,}45$ \\
+      & $\mu$ down   & 46,761 & 47,242 & $1{,}03$ & $0{,}005$ & $1{,}02$ \\
+      & $\mu$ up     & 33,717 & 35,025 & $3{,}88$ & $0{,}03$ & $3{,}84$ \\
+      & $p$          & \num{0.008328} & \num{0.008595} & $3{,}21$ & $0{,}03$ & $3{,}18$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O efeito da prior é desprezível (no máximo 0,08\%, peso da prior abaixo de 0,5\%); a diferença para o MLE vem quase toda de a posterior usar só o treino.
+Três análises complementares (bônus) mostram quando isso deixaria de valer:
+\begin{itemize}
+  \item \textbf{Prior forte e errada} ($\mu_0 = \SI{200}{ms}$, $\tau_0 = \SI{1}{ms}$) no RTT de download: com 450 testes,
+        o \clA{} ainda fica em $\mu_n = \SI{24}{ms}$ (o dobro da média amostral) e o \clB{}, em \SI{184}{ms}.
+        O peso da prior depende da precisão dos dados, $n/\sigma^2$, e não só de $n$: no \clB{}, $373/3190 \approx 0{,}12$, contra 1 da prior.
+  \item \textbf{Sensibilidade a $a_0$} na prior do throughput: com $a_0 = 1$, 3 ou 5, o throughput médio a posteriori varia menos de \SI{1}{Mbps}.
+        A prior ``um teste fictício de 500~Mbps'' ($a_0 = k$) seria estreita no \clA{} (451 a \SI{557}{Mbps}) e excluiria o valor real (594),
+        mas 450 testes a corrigem (593,9).
+  \item \textbf{Sensibilidade a $n_t$}: a média da posterior de $p$ não muda, mas os desvios padrão caem como $1/\sqrt{n_t}$.
+        Com $n_t = \num{10000}$ a cobertura da perda cai para 15\% e 9\%; com $n_t = 100$ sobe para 98--99\%.
+        O $n_t$ que calibraria a variância seria $\approx 330$ no \clA{} e $\approx 115$ no \clB{}: é a sobredispersão vista de outra forma.
+\end{itemize}

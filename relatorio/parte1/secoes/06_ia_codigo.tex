@@ -1,6 +1,21 @@
 \section{Uso de ferramentas de IA e código}
 \label{sec:ia-codigo}
 
-\todo{Quais ferramentas de IA foram usadas, em quê e como o resultado foi verificado.}
+Usamos um assistente de IA (Claude, da Anthropic, via Claude Code) como apoio em três frentes:
+\begin{itemize}
+  \item \textbf{Código}: rascunhos das funções de carregamento (\texttt{comum.py}), dos gráficos e das rotinas de ajuste
+        (Newton--Raphson da Gamma, atualizações conjugadas, preditivas);
+  \item \textbf{Matemática}: conferência das derivações dos estimadores e das fórmulas da posterior e da preditiva;
+  \item \textbf{Texto}: revisão da redação dos notebooks e do relatório e organização do LaTeX.
+\end{itemize}
+As decisões de análise (par escolhido, divisão cronológica, priors, interpretação) foram discutidas e tomadas pelo grupo.
 
-Código: \linkcodigo.
+Nada do que a ferramenta produziu foi aceito sem verificação.
+Os estimadores foram conferidos com o \texttt{scipy} (\texttt{gamma.fit}) e em amostras simuladas com parâmetros conhecidos;
+as médias e variâncias das preditivas, com as distribuições do \texttt{scipy} (\texttt{assert} nos notebooks);
+a preditiva Beta-prime, por simulação em dois passos;
+e os números citados no relatório foram conferidos com as tabelas geradas pelos notebooks, que podem ser executados de novo do início ao fim.
+
+Código, dados e tabelas: \linkcodigo.
+Os notebooks \texttt{01\_eda} a \texttt{05\_bayes} correspondem às \cref{sec:eda,sec:mle,sec:bayes};
+as dependências estão em \texttt{requirements.txt}.

@@ -1,0 +1,9 @@
+variavel,sigma2 usado,sigma2,W,decisao
+rtt_down_ms,MLE comum sob H1 (adotado),1463.7185550133975,244.50234231923844,rejeita H0
+rtt_down_ms,variância total (misturados),1767.5238310718923,202.47682600119364,rejeita H0
+rtt_down_ms,MLE só do client13,31.942033763750914,11204.127384119358,rejeita H0
+rtt_down_ms,MLE só do client06,3190.430314722709,112.17377591524405,rejeita H0
+rtt_up_ms,MLE comum sob H1 (adotado),1219.8214150524227,102.75070529948556,rejeita H0
+rtt_up_ms,variância total (misturados),1326.3103791442265,94.50088961599191,rejeita H0
+rtt_up_ms,MLE só do client13,24.909426443778717,5031.7300969953385,rejeita H0
+rtt_up_ms,MLE só do client06,2663.579990406957,47.056034054717145,rejeita H0
