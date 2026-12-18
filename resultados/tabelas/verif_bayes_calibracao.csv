@@ -1,0 +1,5 @@
+cliente,variavel,modelo,cobertura_IC_theta_%,cobertura_IC_preditivo_%
+client13,rtt_down_ms,Normal,95.8,94.25
+client13,down_mbps,Gamma,95.3,94.75
+client06,down_mbps,Gamma,94.8,95.35
+client13,perda_frac,Binomial,95.3,95.5
