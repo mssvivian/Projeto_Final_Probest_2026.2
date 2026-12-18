@@ -4,47 +4,48 @@
 \subsection{Máxima verossimilhança}
 \label{sec:mle}
 
-Fonte: \texttt{04\_mle.ipynb}. Nesta seção o MLE usa \textbf{todos} os testes de cada cliente.
+Nesta seção, os parâmetros são estimados com \emph{todas} as medições de cada cliente.
+Primeiro derivamos os estimadores de máxima verossimilhança (MLE) dos três modelos;
+depois apresentamos os valores obtidos e avaliamos a qualidade do ajuste.
 
 \subsubsection{Estimadores}
+\label{sec:mle-estimadores}
 
-\paragraph{Normal (RTT).}
-Com $y_1, \dots, y_n$ i.i.d.\ $\Normal(\mu, \sigma^2)$,
+Para o RTT, com observações $y_1, \dots, y_n$ independentes e com distribuição $\Normal(\mu, \sigma^2)$, a log-verossimilhança é
 \[
   \ell(\mu, \sigma^2) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i=1}^n (y_i - \mu)^2 .
 \]
-Igualando as derivadas a zero,
+Igualando a zero as derivadas em relação a $\mu$ e a $\sigma^2$, obtemos
 \[
   \hat\mu = \bar y, \qquad \hat\sigma^2 = \frac{1}{n}\sum_{i=1}^n (y_i - \bar y)^2 ,
 \]
-com divisor $n$, e não $n-1$.
+ou seja, a média amostral e a variância amostral com divisor $n$ (e não $n-1$).
 
-\paragraph{Gamma (throughput).}
-Na parametrização com forma $k$ e taxa $\beta$, $f(y) = \beta^k y^{k-1} e^{-\beta y} / \Gamma(k)$, e
+Para o throughput, usamos a Gamma com forma $k$ e taxa $\beta$, cuja densidade é $f(y) = \beta^k y^{k-1} e^{-\beta y} / \Gamma(k)$.
+A log-verossimilhança é
 \[
   \ell(k, \beta) = nk\log\beta - n\log\Gamma(k) + (k-1)\sum_{i} \log y_i - \beta\sum_{i} y_i .
 \]
-De $\partial\ell/\partial\beta = 0$ vem $\hat\beta = \hat k / \bar y$. Substituindo em $\partial\ell/\partial k = 0$,
+De $\partial\ell/\partial\beta = 0$ vem $\hat\beta = \hat k / \bar y$. Substituindo esse valor em $\partial\ell/\partial k = 0$, chegamos a
 \[
   \log \hat k - \psi(\hat k) = \log \bar y - \overline{\log y} ,
 \]
 em que $\psi$ é a função digama e $\overline{\log y} = \frac1n\sum_i \log y_i$.
-Essa equação não tem solução fechada; resolvemos por Newton--Raphson,
+Como essa equação não tem solução fechada, ela foi resolvida pelo método de Newton--Raphson,
 \[
   k_{m+1} = k_m - \frac{\log k_m - \psi(k_m) - s}{1/k_m - \psi'(k_m)}, \qquad s = \log \bar y - \overline{\log y},
 \]
-e conferimos o resultado com \texttt{scipy.stats.gamma.fit}: os valores coincidem.
+e o resultado coincidiu com o da função \texttt{gamma.fit} da biblioteca SciPy.
 
-\paragraph{Binomial (perda).}
-Com $x_t$ pacotes perdidos em $n_t$ enviados no teste $t$,
+Para a perda, com $x_t$ pacotes perdidos entre os $n_t$ enviados na medição $t$, a log-verossimilhança da Binomial é
 \[
-  \ell(p) = \sum_t \left[x_t\log p + (n_t - x_t)\log(1-p)\right] + \text{cte},
+  \ell(p) = \sum_t \left[x_t\log p + (n_t - x_t)\log(1-p)\right] + \text{constante},
 \]
-logo
+e o estimador é a fração total de pacotes perdidos,
 \[
-  \hat p = \frac{\sum_t x_t}{\sum_t n_t} = \frac{x_{\mathrm{tot}}}{n_{\mathrm{tot}}} .
+  \hat p = \frac{\sum_t x_t}{\sum_t n_t} = \frac{x_{\mathrm{tot}}}{n_{\mathrm{tot}}} ,
 \]
-Como o dataset informa só a fração de perda, usamos $x_t = \mathrm{round}(\text{fração}_t \times 1000)$ e $n_t = 1000$.
+com $n_t = 1000$ e $x_t = \mathrm{round}(1000 \times \text{fração}_t)$, como descrito na \cref{sec:preprocessamento}.
 
 \subsubsection{Valores estimados}
 
@@ -77,87 +78,96 @@ Como o dataset informa só a fração de perda, usamos $x_t = \mathrm{round}(\te
   \end{tabular}
 \end{table}
 
-A Normal e a Gamma reproduzem a média amostral por construção ($\hat\mu = \bar y$ e $\hat k/\hat\beta = \bar y$),
+A \cref{tab:mle} traz as estimativas e compara a média e o desvio padrão de cada modelo ajustado com os dos dados.
+A Normal e a Gamma reproduzem exatamente a média amostral, por construção ($\hat\mu = \bar y$ e $\hat k/\hat\beta = \bar y$),
 e a Normal reproduz também o desvio padrão.
-A Gamma \textbf{superestima} o desvio padrão nos dois clientes: no \clA{}, os poucos testes muito baixos pesam
-no termo $\overline{\log y}$ e reduzem $\hat k$; no \clB{}, a mistura de dois grupos leva a $\hat k \approx 2$.
-Na perda, o desvio padrão da Binomial é bem menor que o observado: a razão entre a variância observada da contagem e
-$n_t\hat p(1-\hat p)$ é de \textbf{2,9} no \clA{} e \textbf{12,5} no \clB{} (sobredispersão).
+A Gamma, por outro lado, superestima o desvio padrão nos dois clientes.
+No \clA{}, as poucas medições muito baixas pesam no termo $\overline{\log y}$ e reduzem $\hat k$:
+sem as duas medições abaixo de \SI{500}{Mbps}, $\hat k$ do download passaria de 349 para cerca de \num{14000};
+no \clB{}, a mistura de dois grupos leva a $\hat k \approx 2$.
+Na perda, o desvio padrão da Binomial fica bem abaixo do observado:
+a razão entre a variância observada da contagem e a variância do modelo, $n_t\hat p(1-\hat p)$,
+é de 2,9 no \clA{} e de 12,5 no \clB{}, o que caracteriza sobredispersão.
 
 \subsubsection{Diagnóstico do ajuste}
+\label{sec:mle-diagnostico}
 
-As \cref{fig:mle-13,fig:mle-06} mostram, para cada variável, o histograma com a densidade (ou massa) ajustada e o QQ plot.
-No histograma, o eixo vai do quantil 0,5\% ao 99,5\% para deixar a forma do pico visível; o QQ plot usa todos os dados.
-Como medida resumida, usamos a distância de Kolmogorov--Smirnov (KS) entre a distribuição acumulada empírica e a do modelo,
-só de forma \emph{descritiva}: como os parâmetros foram estimados nos próprios dados, o p-valor do teste KS não vale.
+As \cref{fig:mle-13,fig:mle-06} mostram, para cada variável, o histograma com a densidade (ou a função de probabilidade) ajustada e o QQ plot.
+No histograma, o eixo horizontal vai do quantil 0,5\% ao 99,5\% para que a forma do pico fique visível; o QQ plot usa todos os dados.
+Como medida resumida do ajuste, usamos a distância de Kolmogorov--Smirnov (KS) entre a função de distribuição empírica e a do modelo.
+Ela é usada apenas de forma descritiva: como os parâmetros foram estimados com os próprios dados, o p-valor do teste KS não seria válido.
 
-\begin{figure}[H]
+No \clA{}, o problema é a forma das distribuições.
+A Gamma ajustada ao throughput (KS de 0,40 no download e 0,35 no upload) é sempre assimétrica à direita
+e não reproduz a concentração no teto do plano com cauda à esquerda.
+Com $\hat k$ muito grande (349 e 173), ela se aproxima de uma Normal estreita,
+e o QQ plot forma um patamar horizontal: o modelo prevê valores acima do teto que nunca ocorrem.
+No RTT (KS de 0,27), a ampliação do pico revela três concentrações ligadas ao servidor (\SI{\approx 8}{}, \SI{\approx 11}{} e \SI{\approx 14}{ms}),
+que a Normal ignora. O QQ plot tem degraus e uma cauda direita, formada por duas medições acima de \SI{30}{ms}, que o modelo não prevê,
+e a Normal ainda atribui 1,9\% de probabilidade a um RTT de download negativo.
+Na perda, a Binomial acerta o centro, mas é estreita demais (desvio padrão de 7,1 contra 12,1 pacotes).
+Os dados sugerem dois grupos, em torno de 40 e de 63 pacotes, associados em parte ao servidor:
+a perda média é de \SI{\approx 48}{} pacotes no \texttt{server07} e de 56 a 60 nos demais.
+
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{mle_ajuste_client13.png}
   \caption{\clA{}: histogramas com a densidade ajustada (esquerda) e QQ plots (direita).}
   \label{fig:mle-13}
 \end{figure}
 
-\paragraph{\clA{}.}
-\begin{itemize}
-  \item \textbf{Throughput (Gamma, KS 0,40 e 0,35).} A Gamma é sempre assimétrica à direita e não reproduz
-        a parede no teto do plano com cauda à esquerda. O $\hat k$ enorme (349 e 173) a transforma numa Normal estreita.
-        No QQ plot os pontos formam um patamar horizontal: o modelo prevê valores acima do teto que nunca ocorrem.
-  \item \textbf{RTT (Normal, KS 0,27).} Ampliado, o pico único mostra três concentrações ligadas ao servidor
-        (\SI{\approx 8}{}, \SI{\approx 11}{} e \SI{\approx 14}{ms}), que a Normal ignora; o QQ plot tem degraus
-        e uma cauda direita (2 testes acima de \SI{30}{ms}) que o modelo não prevê.
-        A Normal dá 1,9\% de probabilidade a RTT de download negativo.
-  \item \textbf{Perda (Binomial).} A Binomial acerta o centro, mas é estreita demais (DP 7,1 contra 12,1 pacotes).
-        Os dados sugerem dois grupos (\SI{\approx 40}{} e \SI{\approx 63}{} pacotes), associados em parte ao servidor:
-        a perda média é de \SI{\approx 48}{} pacotes no server07 e de 56 a 60 nos demais.
-\end{itemize}
+No \clB{}, o problema principal é a mistura de medições próximas e distantes, e os modelos de um só pico ficam entre os dois grupos.
+Na Normal ajustada ao RTT (KS de 0,37 no download e 0,41 no upload), 51\% da probabilidade fica entre 20 e \SI{100}{ms},
+faixa que contém apenas 0,2\% das medições, e a probabilidade de um RTT negativo chega a 20\% no download e a 26\% no upload.
+O QQ plot tem a forma de uma escada.
+No throughput (KS de 0,34 e 0,30), a Gamma com $\hat k \approx 1{,}9$ é uma curva larga que não representa nenhum dos grupos
+e atribui 16\% de probabilidade a downloads acima de \SI{1000}{Mbps}, acima da capacidade de uma conexão gigabit
+(o maior valor observado é \SI{928}{Mbps}).
+Na perda, 33\% das medições têm zero pacotes perdidos após a conversão $x_t = \mathrm{round}(1000 \times \text{fração}_t)$.
+Entre as medições com RTT acima de \SI{50}{ms}, essa proporção é de 82\%, contra 7\% nas demais, de modo que a perda também é uma mistura.
+(Contando apenas a perda exatamente igual a zero, como na \cref{sec:graficos}, as proporções são de 27\%, 77\% e 0\%;
+a diferença corresponde a medições com perda abaixo de 0,05\%, que o arredondamento leva a zero.)
+A Binomial com $\hat p = 0{,}0083$ não produz tantos zeros nem a cauda que chega a \SI{\approx 85}{} pacotes.
 
-\begin{figure}[H]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{mle_ajuste_client06.png}
   \caption{\clB{}: histogramas com a densidade ajustada (esquerda) e QQ plots (direita).}
   \label{fig:mle-06}
 \end{figure}
 
-\paragraph{\clB{}.}
-Todas as variáveis misturam os grupos ``perto'' e ``longe'', e o modelo de um só pico fica entre eles:
-\begin{itemize}
-  \item \textbf{RTT (Normal, KS 0,37 e 0,41).} A Normal coloca 51\% da probabilidade entre 20 e \SI{100}{ms},
-        faixa em que estão 0,2\% dos testes, e atribui \textbf{20\%} (download) e \textbf{26\%} (upload) de probabilidade a RTT negativo.
-        O QQ plot é uma escada.
-  \item \textbf{Throughput (Gamma, KS 0,34 e 0,30).} Com $\hat k \approx 1{,}9$, a Gamma vira uma curva larga que não
-        representa nenhum dos dois grupos e dá \textbf{16\%} de probabilidade a downloads acima de \SI{1000}{Mbps},
-        mais que a capacidade de uma conexão gigabit (o máximo observado é \SI{928}{Mbps}).
-  \item \textbf{Perda (Binomial).} 33\% dos testes têm zero pacotes perdidos em 1000, e 82\% dos testes com RTT acima de \SI{50}{ms}
-        têm zero perdas, contra 7\% dos demais: a perda também é uma mistura.
-        A Binomial ($\hat p = 0{,}0083$) não produz tantos zeros nem a cauda até \SI{\approx 85}{} pacotes.
-\end{itemize}
+\subsubsection{Origem do grupo distante do \clB{}}
 
-\paragraph{De onde vem o grupo distante do \clB{}.}
-Só 24,3\% dos testes do \clB{} vão para os servidores 04--06. Os outros 10,5\% do grupo distante são testes do \textbf{server07}
-(19,9\% dos testes desse servidor) com RTT e throughput iguais aos dos servidores 04--06.
-Isso acontece em 11 dos 13 clientes (14 a 21\% dos testes do server07), em quase todos os dias do mês;
-só client11 e \clA{} não têm esse grupo.
-A explicação mais provável é que o server07 seja um endereço atendido por mais de um local.
-Nesses testes, só o download vai longe: o upload do mesmo teste tem RTT de \SI{\approx 3}{ms}.
-Por isso o grupo distante tem 35\% dos testes no download e 24\% no upload,
-e cada direção deve ser classificada pelo próprio RTT, e não pelo rótulo do servidor.
+Apenas 24,3\% das medições do \clB{} são feitas com os servidores 04 a 06.
+Os outros 10,5\% do grupo distante são medições do \texttt{server07} (19,9\% das medições desse servidor),
+com RTT e throughput iguais aos dos servidores 04 a 06.
+O mesmo acontece com 11 dos 13 clientes, em 14\% a 21\% das medições do \texttt{server07}, e em quase todos os dias do mês;
+somente o \texttt{client11} e o \clA{} não têm esse grupo.
+Uma explicação possível é que o endereço do \texttt{server07} seja atendido por mais de uma localidade, com o tráfego direcionado ora a uma, ora a outra;
+os dados, porém, não há como confirmar essa hipótese.
+Nessas medições, só o download segue a rota longa: o upload da mesma medição tem RTT de \SI{\approx 3}{ms}.
+É por isso que o grupo distante reúne 35\% das medições no download e 24\% no upload,
+e que cada direção deve ser classificada pelo próprio RTT, e não pelo nome do servidor.
 
-\paragraph{Separar os grupos resolve o ajuste?}
-Ajustamos os mesmos modelos dentro de cada grupo do \clB{} (RTT acima de \SI{50}{ms} = longe), na \cref{tab:mle-grupo}.
-No grupo perto o ajuste melhora, mas continua ruim; o RTT perto ainda mistura \SI{\approx 3}{ms} (server07) e \SI{\approx 9}{ms} (servidores 01--03).
-No grupo longe o ajuste \textbf{piora}: os valores são muito concentrados (80\% dos RTTs entre 114 e \SI{120}{ms}) e há poucos extremos,
-o que um modelo de dois parâmetros não representa ao mesmo tempo (sem os 9 testes em \SI{\approx 220}{ms}, o KS do RTT cai de 0,44 para 0,17).
-A mistura é, portanto, a causa principal do desajuste, mas não a única: dentro de cada grupo a forma também não é Normal nem Gamma.
+\subsubsection{Ajuste dentro de cada grupo}
+
+Para saber se a mistura explica todo o desajuste, ajustamos os mesmos modelos separadamente aos grupos do \clB{},
+considerando distantes as medições com RTT acima de \SI{50}{ms} (\cref{tab:mle-grupo}).
+No grupo próximo, o ajuste melhora, mas continua ruim; o RTT desse grupo ainda mistura \SI{\approx 3}{ms} (\texttt{server07}) e \SI{\approx 9}{ms} (servidores 01 a 03).
+No grupo distante, o ajuste piora.
+Os valores são muito concentrados (80\% dos RTTs entre 114 e \SI{120}{ms}) e há alguns extremos,
+combinação que um modelo de dois parâmetros não consegue representar; sem as 9 medições em torno de \SI{220}{ms},
+o KS do RTT cai de 0,44 para 0,17.
+A mistura é, portanto, a principal causa do desajuste, mas não a única: dentro de cada grupo, a forma também não é Normal nem Gamma.
 
 \begin{table}[H]
   \centering
-  \caption{\clB{}: KS (throughput, RTT) e sobredispersão (perda) ajustando o modelo dentro de cada grupo e com todos os testes.}
+  \caption{\clB{}: KS (throughput, RTT) e sobredispersão (perda) ajustando o modelo dentro de cada grupo e com todas as medições.}
   \label{tab:mle-grupo}
   \small
   \begin{tabular}{llrrrr}
     \toprule
-    Variável & Modelo & Perto & Longe & Todos & $n$ (perto/longe) \\
+    Variável & Modelo & Próximo & Distante & Todas & $n$ (próx./dist.) \\
     \midrule
     Download & Gamma    & 0,21 & 0,39 & 0,34 & 348 / 186 \\
     Upload   & Gamma    & 0,18 & 0,40 & 0,30 & 404 / 129 \\
@@ -170,22 +180,24 @@ A mistura é, portanto, a causa principal do desajuste, mas não a única: dentr
 
 \subsubsection{Verificação das hipóteses}
 
-Antes de atribuir o desajuste aos dados, verificamos:
-\begin{itemize}
-  \item \textbf{O estimador está correto?} Aplicado a amostras simuladas de uma Gamma e de uma Normal conhecidas,
-        o código recupera os parâmetros e o KS fica em \SI{\approx 0,02}{}, contra 0,27 a 0,41 nos dados reais.
-  \item \textbf{As observações são independentes?} O teste de Ljung--Box (10 defasagens) não indica autocorrelação temporal
-        (autocorrelação de ordem 1 com módulo até 0,05; $p > 0{,}15$) em nenhuma série, exceto na perda do \clB{}
-        (autocorrelação de 0,16, $p \approx 0{,}006$). Isso é compatível com independência, mas não a prova:
-        o teste só detecta correlação linear entre testes vizinhos.
-        No \clB{}, tratar os testes como identicamente distribuídos (segundo a mistura) é razoável porque a fração do grupo distante
-        é a mesma no início e no fim do mês (34,6\% nos primeiros 70\% dos testes e 35,4\% nos últimos 30\%).
-  \item \textbf{A discretização do RTT explica os degraus?} 87\% dos RTTs de download do \clA{} são números inteiros de ms.
-        Espalhar cada valor por $\pm\SI{0,5}{ms}$ quase não muda o KS (0,27 $\to$ 0,24 no \clA{}; 0,372 $\to$ 0,370 no \clB{}):
-        a causa do desajuste é a forma da distribuição, e não a resolução das medidas.
-\end{itemize}
+Antes de atribuir o desajuste aos dados, verificamos três pontos.
+O primeiro é a correção do próprio estimador: aplicado a amostras simuladas de uma Gamma e de uma Normal com parâmetros conhecidos,
+o código recupera os parâmetros, e o KS fica em \SI{\approx 0,02}{}, contra 0,27 a 0,41 nos dados reais.
 
-\subsubsection{Alternativas (bônus)}
+O segundo é a independência entre medições.
+O teste de Ljung--Box com 10 defasagens não indica autocorrelação temporal em nenhuma série
+(autocorrelação de ordem 1 de no máximo 0,05 em módulo e $p > 0{,}15$), exceto na perda do \clB{},
+cuja autocorrelação de ordem 1 é de 0,16 ($p \approx 0{,}006$).
+Esse resultado é compatível com a independência, mas não a prova, porque o teste só detecta correlação linear entre medições vizinhas.
+No \clB{}, tratar as medições como identicamente distribuídas segundo a mistura é razoável,
+já que a fração do grupo distante é a mesma no início e no fim do mês (34,6\% nos primeiros 70\% das medições e 35,4\% nos últimos 30\%).
+
+O terceiro é o efeito da discretização.
+No \clA{}, 87\% dos RTTs de download são números inteiros de milissegundos, o que poderia explicar os degraus do QQ plot.
+Espalhar cada valor uniformemente em $\pm\SI{0,5}{ms}$, porém, quase não altera o KS (de 0,27 para 0,24 no \clA{} e de 0,372 para 0,371 no \clB{}).
+A causa do desajuste é a forma da distribuição, e não a resolução das medidas.
+
+\subsubsection{Modelos alternativos para o RTT}
 
 \begin{figure}[H]
   \centering
@@ -203,69 +215,72 @@ Antes de atribuir o desajuste aos dados, verificamos:
   \label{fig:bonus}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{$\log(\text{RTT})$ como Normal} (\cref{fig:bonus-log}): reduz o KS do RTT de download do \clA{} de 0,27 para 0,13,
-        e as mesmas fórmulas (MLE, Normal--Normal, LRT) continuam valendo; não resolve, porém, a bimodalidade do \clB{}.
-  \item \textbf{Mistura de duas Normais}, $f(y) = \pi\,\Normal(\mu_1,\sigma_1^2) + (1-\pi)\,\Normal(\mu_2,\sigma_2^2)$,
-        ajustada por EM ao RTT de download do \clB{} (\cref{fig:bonus-mistura}): o AIC cai de \num{5828} para \num{4228},
-        com componentes em \SI{6,6}{ms} e \SI{121,8}{ms} e peso 0,348 no componente distante.
-        A separação coincide com o servidor, informação que o ajuste não usa:
-        os testes dos servidores 04--06 ficam no componente distante, os dos 01--03 no próximo, e os do server07 se dividem.
-        O peso 0,348 é exatamente 24,3\% (servidores 04--06) + 10,5\% (server07 pela rota longa).
-\end{itemize}
+Como análise complementar, testamos dois modelos alternativos para o RTT (\cref{fig:bonus}).
+O primeiro trata $\log(\text{RTT})$ como Normal (\cref{fig:bonus-log}).
+Ele reduz o KS do RTT de download do \clA{} de 0,27 para 0,13 e mantém válidas as mesmas fórmulas (MLE, modelo Normal--Normal e teste da razão de verossimilhança),
+mas não resolve a bimodalidade do \clB{}.
+
+O segundo é uma mistura de duas Normais, $f(y) = \pi\,\Normal(\mu_1,\sigma_1^2) + (1-\pi)\,\Normal(\mu_2,\sigma_2^2)$,
+ajustada pelo algoritmo EM ao RTT de download do \clB{} (\cref{fig:bonus-mistura}).
+O AIC cai de \num{5828} para \num{4228}, com componentes em \SI{6,6}{ms} e \SI{121,8}{ms} e peso de 0,348 no componente distante.
+A separação obtida coincide com o servidor, embora o ajuste não use essa informação:
+as medições com os servidores 04 a 06 ficam no componente distante, as dos servidores 01 a 03 no próximo, e as do \texttt{server07} se dividem entre os dois.
+O peso de 0,348 corresponde exatamente a 24,3\% (servidores 04 a 06) mais 10,5\% (\texttt{server07} pela rota longa).
 
 \subsubsection{Conclusões da máxima verossimilhança}
 
-Nenhum modelo adotado se ajusta bem, por motivos diferentes em cada cliente.
-No \clA{}, o problema é de \textbf{forma}: teto do plano no throughput, concentrações por servidor e cauda à direita no RTT,
-sobredispersão moderada na perda.
-No \clB{}, o problema principal é a \textbf{mistura} de testes próximos e distantes, que leva os modelos a dar probabilidade relevante
-a valores impossíveis (20 a 26\% de RTT negativo; 12 a 16\% de throughput acima de \SI{1}{Gbps}).
+Nenhum dos modelos adotados se ajusta bem, e por motivos diferentes em cada cliente.
+No \clA{}, o problema é de forma: o teto do plano no throughput, as concentrações por servidor e a cauda à direita no RTT,
+e uma sobredispersão moderada na perda.
+No \clB{}, o problema principal é a mistura de medições próximas e distantes, que leva os modelos a atribuir probabilidade relevante
+a valores impossíveis (20\% a 26\% de RTT negativo e 12\% a 16\% de throughput acima de \SI{1}{Gbps}).
 
-O que os modelos acertam é a \textbf{média}; o que falha é a dispersão e a forma. Isso tem duas consequências:
-\begin{itemize}
-  \item na \cref{sec:bayes}, a média preditiva deve acertar a média do conjunto de teste, enquanto a variância preditiva da perda
-        deve sair bem menor que a real, porque a Binomial ignora a sobredispersão;
-  \item na Parte 2, a estatística do teste Gamma é proporcional a $k$, e os $\hat k$ individuais são muito diferentes (349 e 1,9),
-        de modo que a hipótese de um $k$ comum aos dois clientes é violada e o valor usado pode mudar a decisão,
-        sobretudo no download, em que as médias são próximas (594 e \SI{611}{Mbps}).
-\end{itemize}
+Os modelos acertam a média, mas não a dispersão nem a forma, e isso tem duas consequências para o restante do trabalho.
+Na \cref{sec:bayes}, espera-se que a média preditiva acerte a média do conjunto de teste,
+mas que a variância preditiva da perda saia bem menor que a real, porque a Binomial ignora a sobredispersão.
+Na Parte~II, a estatística do teste para a Gamma é proporcional a $k$, e as estimativas individuais são muito diferentes (349 e 1,9);
+a hipótese de um $k$ comum aos dois clientes é violada, e o valor adotado pode mudar a decisão,
+sobretudo no download, em que as médias são próximas (594 e \SI{611}{Mbps}).
 
 \subsection{Inferência bayesiana}
 \label{sec:bayes}
 
-Fonte: \texttt{05\_bayes.ipynb}.
-Para cada variável, um parâmetro é desconhecido ($\mu$ no RTT, a taxa $\beta$ no throughput, $p$ na perda)
-e recebe uma prior conjugada; o outro parâmetro da likelihood é fixado no MLE da \cref{sec:mle}, como pede o enunciado.
+Em cada modelo, um parâmetro é tratado como desconhecido --- a média $\mu$ no RTT, a taxa $\beta$ no throughput e a probabilidade $p$ na perda ---
+e recebe uma prior conjugada.
+Como determina o enunciado, o outro parâmetro da verossimilhança é fixado no valor estimado na \cref{sec:mle}.
 
-\subsubsection{Divisão treino/teste e parâmetros fixos}
+\subsubsection{Divisão entre treino e teste e parâmetros fixos}
 
-A divisão 70/30 é \textbf{cronológica}, dentro de cada cliente: os primeiros 70\% dos testes formam o treino e os últimos 30\%, o teste.
-Assim a previsão é feita para um período futuro, como numa previsão real, e não para testes sorteados no meio do treino.
-\begin{itemize}
-  \item \clA{}: treino com 450 testes (01/08 a 22/08) e teste com 194 (22/08 a 30/08);
-  \item \clB{}: treino com 373 testes (05/08 a 23/08) e teste com 161 (23/08 a 30/08).
-\end{itemize}
-Os parâmetros fixos são $\sigma^2 = \hat\sigma^2_{\text{MLE}}$ (RTT), $k = \hat k_{\text{MLE}}$ (throughput), ambos da \cref{tab:mle},
-e $n_t = 1000$ pacotes por teste (perda), de modo que $n_{\text{tot}} = 1000\,n$: \num{450000} pacotes no \clA{} e \num{373000} no \clB{}.
-Como o MLE da \cref{sec:mle} usou todos os testes, $\sigma^2$ e $k$ carregam um pouco de informação do período de teste;
-isso afeta só a variância da preditiva e é medido adiante.
+As medições de cada cliente foram divididas de forma cronológica: os primeiros 70\% formam o conjunto de treino, e os últimos 30\%, o de teste.
+Assim, a previsão é feita para um período futuro, como numa aplicação real, e não para medições sorteadas no meio do treino.
+O \clA{} ficou com 450 medições de treino (01/08 a 22/08) e 194 de teste (22/08 a 30/08);
+o \clB{}, com 373 de treino (05/08 a 23/08) e 161 de teste (23/08 a 30/08).
+
+Os parâmetros fixos são $\sigma^2 = \hat\sigma^2_{\text{MLE}}$ no RTT e $k = \hat k_{\text{MLE}}$ no throughput, ambos da \cref{tab:mle},
+e $n_t = 1000$ pacotes por medição na perda, o que dá $n_{\text{tot}} = 1000\,n$:
+\num{450000} pacotes no \clA{} e \num{373000} no \clB{}.
+Como o MLE da \cref{sec:mle} usou todas as medições, $\sigma^2$ e $k$ carregam alguma informação do período de teste.
+Isso afeta apenas a variância da distribuição preditiva, e o efeito é medido na \cref{sec:bayes-teste}.
 
 \subsubsection{Priors}
 
-As três priors são \textbf{fracamente informativas}: usam só ordens de grandeza de redes e pesam no máximo o equivalente a cerca de 2 testes.
-\begin{itemize}
-  \item \textbf{RTT:} $\mu \sim \Normal(\mu_0 = 50,\ \tau_0^2 = 100^2)$, em ms. Um RTT típico de internet, com desvio que cobre
-        de conexões locais (\SI{\approx 1}{ms}) a intercontinentais (\SI{\approx 250}{ms}).
-        A prior vale $\sigma^2/\tau_0^2$ testes: 0,003 no \clA{} e 0,32 no \clB{}.
-  \item \textbf{Throughput:} $\beta \sim \GammaDist(a_0 = 3,\ b_0 = 1500/k)$.
-        Como $\beta$ (em 1/Mbps) é difícil de interpretar, a prior foi pensada para o throughput médio $k/\beta$:
-        $b_0$ faz $k/\E[\beta] = 500$~Mbps, o meio da faixa de planos residenciais, e $a_0 = 3$ dá ao throughput médio
-        um intervalo a priori de 95\% entre 208 e \SI{2425}{Mbps} (mediana 561, média \SI{750}{Mbps}).
-        Escrevendo $\beta = (k/1500)\,G$ com $G \sim \GammaDist(3,1)$, o throughput médio é $1500/G$,
-        cuja distribuição \textbf{não depende de $k$}: a prior é a mesma para os dois clientes, e $k$ só traduz a prior para a escala de $\beta$.
-  \item \textbf{Perda:} $p \sim \BetaDist(1, 1)$, a uniforme em $[0,1]$, equivalente a 2 pacotes fictícios (1 perdido, 1 entregue).
-\end{itemize}
+As três priors são fracamente informativas: seus centros são apenas ordens de grandeza,
+e cada uma equivale, no máximo, a cerca de duas medições.
+Por isso, o valor exato dos centros quase não afeta a posterior (\cref{sec:bayes-prior}).
+
+Para o RTT, adotamos $\mu \sim \Normal(\mu_0 = 50,\ \tau_0^2 = 100^2)$, em ms.
+O centro de \SI{50}{ms} é apenas uma ordem de grandeza, e o desvio padrão de \SI{100}{ms} dá probabilidade apreciável a qualquer valor
+entre \SI{0}{} e \SI{250}{ms}.
+Essa prior equivale a $\sigma^2/\tau_0^2$ medições: 0,003 no \clA{} e 0,32 no \clB{}.
+
+Para o throughput, adotamos $\beta \sim \GammaDist(a_0 = 3,\ b_0 = 1500/k)$.
+Como $\beta$, medido em 1/Mbps, é difícil de interpretar, a prior foi construída pensando no throughput médio $k/\beta$.
+O valor de $b_0$ faz com que $k/\E[\beta] = \SI{500}{Mbps}$, ordem de grandeza de uma conexão de banda larga,
+e $a_0 = 3$ dá ao throughput médio um intervalo a priori de 95\% entre 208 e \SI{2425}{Mbps} (mediana de 561 e média de \SI{750}{Mbps}).
+Escrevendo $\beta = (k/1500)\,G$, com $G \sim \GammaDist(3,1)$, o throughput médio é $1500/G$, cuja distribuição não depende de $k$.
+A prior é, portanto, a mesma para os dois clientes, e $k$ serve apenas para expressá-la na escala de $\beta$.
+
+Para a perda, adotamos $p \sim \BetaDist(1, 1)$, a distribuição uniforme em $[0,1]$, que equivale a dois pacotes fictícios, um perdido e um entregue.
 
 \subsubsection{Posterior}
 
@@ -278,6 +293,11 @@ As atualizações conjugadas são
   \text{Perda:} \quad & a_n = a_0 + x_{\text{tot}}, \qquad b_n = b_0 + n_{\text{tot}} - x_{\text{tot}}, \qquad
                       \E[p \mid D] = a_n/(a_n + b_n).
 \end{align*}
+
+A \cref{tab:posterior} apresenta os parâmetros da posterior.
+Em todos os casos, a posterior fica praticamente centrada na estatística do treino
+($\mu_n \approx \bar r$, $\E[k/\beta \mid y] \approx \bar y$ e $\E[p \mid D] \approx x_{\text{tot}}/n_{\text{tot}}$),
+porque a prior é fraca diante de centenas de medições.
 
 \begin{table}[H]
   \centering
@@ -306,30 +326,33 @@ As atualizações conjugadas são
   \end{tabular}
 \end{table}
 
-Em todos os casos a posterior fica praticamente na estatística do treino ($\mu_n \approx \bar r$, $\E[k/\beta \mid y] \approx \bar y$,
-$\E[p \mid D] \approx x_{\text{tot}}/n_{\text{tot}}$), porque a prior é fraca diante de centenas de testes.
-
 \subsubsection{Distribuição preditiva}
 
-A preditiva é a distribuição de um \textbf{teste novo}. Ela combina a variação natural entre testes (a likelihood) com a incerteza que resta sobre o parâmetro (a posterior):
-\begin{itemize}
-  \item \textbf{RTT:} $R_{\text{novo}} \mid r \sim \Normal(\mu_n,\ \sigma^2 + \tau_n^2)$, com $\E = \mu_n$ e $\Var = \sigma^2 + \tau_n^2$.
-  \item \textbf{Throughput:} Beta-prime escalada, $Y_{\text{novo}} = b_n X$ com $X \sim \text{BetaPrime}(k, a_n)$, e
-        \[
-          \E[Y_{\text{novo}} \mid y] = \frac{k\,b_n}{a_n - 1}, \qquad
-          \Var[Y_{\text{novo}} \mid y] = \frac{k(k + a_n - 1)\,b_n^2}{(a_n - 1)^2(a_n - 2)} .
-        \]
-        É a Gamma do throughput com $\beta$ incerto. Uma simulação em dois passos (sortear $\beta$ da posterior e depois $y \sim \GammaDist(k, \beta)$)
-        reproduz a fórmula (\cref{fig:betaprime}).
-  \item \textbf{Perda:} $X_{\text{novo}} \mid D \sim \text{BetaBinomial}(n_\star = 1000,\ a_n,\ b_n)$, com
-        \[
-          \E[X_{\text{novo}} \mid D] = n_\star\frac{a_n}{a_n+b_n}, \qquad
-          \Var[X_{\text{novo}} \mid D] = n_\star\frac{a_n b_n (a_n + b_n + n_\star)}{(a_n+b_n)^2(a_n+b_n+1)} .
-        \]
-\end{itemize}
-As fórmulas de média e variância foram conferidas com o \texttt{scipy}.
-Como depois de centenas de testes a incerteza sobre o parâmetro é pequena (o DP de $\beta$ é 0,25\% do seu valor no \clA{} e 3,7\% no \clB{};
-no RTT de download do \clA{}, $\tau_n^2 = 0{,}07$ contra $\sigma^2 = 32$~ms$^2$), quase toda a largura da preditiva vem da variação natural dos dados.
+A distribuição preditiva descreve uma \emph{nova medição}.
+Ela combina a variação natural entre medições, dada pela verossimilhança, com a incerteza que ainda resta sobre o parâmetro, dada pela posterior.
+No RTT, $R_{\text{novo}} \mid r \sim \Normal(\mu_n,\ \sigma^2 + \tau_n^2)$, com média $\mu_n$ e variância $\sigma^2 + \tau_n^2$.
+No throughput, a preditiva é uma Beta-prime escalada, $Y_{\text{novo}} = b_n X$ com $X \sim \text{BetaPrime}(k, a_n)$,%
+\footnote{O enunciado descreve essa preditiva como ``BetaPrime$(a_n, k)$ escalada por $1/b_n$''.
+A forma consistente com as expressões de média e variância do próprio enunciado, e a que usamos, é
+BetaPrime$(k, a_n)$ com escala $b_n$; a simulação da \cref{fig:betaprime} confirma esse resultado.}
+com
+\[
+  \E[Y_{\text{novo}} \mid y] = \frac{k\,b_n}{a_n - 1}, \qquad
+  \Var[Y_{\text{novo}} \mid y] = \frac{k(k + a_n - 1)\,b_n^2}{(a_n - 1)^2(a_n - 2)} .
+\]
+Essa distribuição é a Gamma do throughput com $\beta$ incerto: sortear $\beta$ da posterior e, em seguida, $y \sim \GammaDist(k, \beta)$
+reproduz a fórmula (\cref{fig:betaprime}).
+Na perda, $X_{\text{novo}} \mid D \sim \text{BetaBinomial}(n_\star = 1000,\ a_n,\ b_n)$, com
+\[
+  \E[X_{\text{novo}} \mid D] = n_\star\frac{a_n}{a_n+b_n}, \qquad
+  \Var[X_{\text{novo}} \mid D] = n_\star\frac{a_n b_n (a_n + b_n + n_\star)}{(a_n+b_n)^2(a_n+b_n+1)} .
+\]
+As médias e variâncias calculadas por essas fórmulas foram conferidas com as distribuições correspondentes da biblioteca SciPy.
+
+Depois de centenas de medições, a incerteza sobre o parâmetro é pequena:
+o desvio padrão de $\beta$ é 0,25\% do seu valor no \clA{} e 3,7\% no \clB{},
+e, no RTT de download do \clA{}, $\tau_n^2 = \SI{0,07}{ms^2}$, contra $\sigma^2 = \SI{32}{ms^2}$.
+Quase toda a largura da preditiva vem, portanto, da variação natural dos dados.
 
 \begin{figure}[H]
   \centering
@@ -338,14 +361,15 @@ no RTT de download do \clA{}, $\tau_n^2 = 0{,}07$ contra $\sigma^2 = 32$~ms$^2$)
   \label{fig:betaprime}
 \end{figure}
 
-\subsubsection{Preditiva $\times$ dados de teste}
+\subsubsection{Preditiva e conjunto de teste}
+\label{sec:bayes-teste}
 
-A \cref{tab:preditiva} compara a média e a variância da preditiva com as do período de teste.
-Como complemento, a cobertura é a fração dos testes reais dentro do intervalo preditivo de 95\%.
+A \cref{tab:preditiva} compara a média e a variância da preditiva com as do conjunto de teste.
+Como complemento, calculamos a cobertura: a fração das medições de teste que cai dentro do intervalo preditivo de 95\%.
 
 \begin{table}[H]
   \centering
-  \caption{Preditiva (só treino) $\times$ período de teste. Throughput em Mbps, RTT em ms, perda em pacotes por 1000.
+  \caption{Distribuição preditiva (ajustada no treino) e conjunto de teste. Throughput em Mbps, RTT em ms, perda em pacotes por 1000.
            Razão = variância do teste / variância preditiva (1 = acerto; $>1$ = preditiva estreita demais).}
   \label{tab:preditiva}
   \small
@@ -375,30 +399,35 @@ Como complemento, a cobertura é a fração dos testes reais dentro do intervalo
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth]{bayes_preditiva_vs_teste.png}
-  \caption{Histograma do período de teste (barras), densidade preditiva (curva), média prevista (tracejada) e média real do teste (pontilhada).}
+  \caption{Histograma do conjunto de teste (barras), densidade preditiva (curva), média prevista (tracejada) e média observada no teste (pontilhada).}
   \label{fig:preditiva}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{A média é bem prevista}: erro abaixo de 1,5\% em 6 das 10 variáveis. As maiores diferenças são no RTT de upload
-        ($-4{,}9\%$ no \clA{}, $+14\%$ no \clB{}) e na perda do \clB{} ($+11\%$). Considerando o ruído da própria média do teste
-        (desvio padrão empírico $s_{\text{teste}}/\sqrt m$ somado ao da posterior), nenhuma diferença passa de $|z| = 1{,}3$:
-        não há evidência de mudança de comportamento entre treino e teste.
-  \item \textbf{A variância depende do modelo}, como a \cref{sec:mle} antecipou.
-        Na \textbf{Normal} a razão fica entre 0,83 e 0,96, exceto no RTT de upload do \clA{} (2,5), causado por dois testes isolados
-        (89 e \SI{80}{ms}) do período de teste. Parte do acerto é circular: com $\sigma^2$ estimado só no treino,
-        as razões dos casos bons quase não mudam (0,77 a 0,94), mas a do RTT de upload do \clA{} vai a 7,1.
-        A \textbf{Gamma superestima} a variância (razão 0,46 a 0,82): os dados têm assimetria negativa (teto do plano e quedas ocasionais),
-        e as quedas reduzem $\hat k$. A \textbf{Binomial subestima} a variância por 3,0$\times$ e 8,7$\times$ (sobredispersão).
-  \item \textbf{A cobertura falha nos dois sentidos}: é baixa demais na perda (80\% e 43\%) e ``boa demais'' no \clB{},
-        onde os intervalos são tão largos que incluem RTT negativo e downloads acima de \SI{1,7}{Gbps}.
-        Na \cref{fig:preditiva}, a média prevista do RTT do \clB{} cai no vazio entre os dois picos, onde não há nenhum teste.
-\end{itemize}
+A média é bem prevista: o erro fica abaixo de 1,5\% em 6 das 10 variáveis.
+As maiores diferenças estão no RTT de upload ($-4{,}9\%$ no \clA{} e $+14\%$ no \clB{}) e na perda do \clB{} ($+11\%$).
+Quando se considera o ruído da própria média do conjunto de teste (o erro padrão empírico $s_{\text{teste}}/\sqrt m$, somado ao desvio padrão da posterior),
+nenhuma diferença ultrapassa $|z| = 1{,}3$; não há, portanto, evidência de mudança de comportamento entre treino e teste.
 
-\subsubsection{Efeito da prior e bônus}
+A qualidade da previsão da variância depende do modelo, como a \cref{sec:mle} antecipou.
+Na Normal, a razão entre a variância do teste e a preditiva fica entre 0,83 e 0,96, exceto no RTT de upload do \clA{} (2,5),
+efeito de duas medições isoladas do período de teste (89 e \SI{80}{ms}); sem elas, a razão cairia para 0,37.
+Parte desse acerto, porém, é circular: com $\sigma^2$ estimado apenas no treino, as razões dos casos bem previstos quase não mudam (0,77 a 0,94),
+mas a do RTT de upload do \clA{} sobe para 7,1.
+A Gamma superestima a variância (razão de 0,46 a 0,82), porque os dados têm assimetria negativa (teto do plano e quedas ocasionais),
+e as quedas reduzem $\hat k$.
+A Binomial subestima a variância em 3,0 e 8,7 vezes, consequência da sobredispersão.
 
-A \cref{tab:mle-bayes} compara $\E[\theta \mid \text{treino}]$ com o $\hat\theta_{\text{MLE}}$ da \cref{sec:mle}
-e separa as duas causas da diferença com o MLE calculado só no treino.
+A cobertura falha nos dois sentidos.
+Na perda, ela fica muito abaixo do nominal (80\% e 43\%).
+No \clB{}, ela atinge 96\% a 100\%, mas porque os intervalos são largos o bastante para incluir RTTs negativos e downloads acima de \SI{1,7}{Gbps};
+uma cobertura alta obtida dessa forma não indica um bom modelo.
+A \cref{fig:preditiva} ilustra o caso do RTT do \clB{}: a média prevista cai entre os dois picos, numa faixa sem nenhuma medição.
+
+\subsubsection{Efeito da prior}
+\label{sec:bayes-prior}
+
+A \cref{tab:mle-bayes} compara a média da posterior, $\E[\theta \mid \text{treino}]$, com o $\hat\theta_{\text{MLE}}$ da \cref{sec:mle}.
+Para separar as duas causas da diferença, a tabela inclui também o MLE calculado apenas com o treino.
 
 \begin{table}[H]
   \centering
@@ -427,16 +456,21 @@ e separa as duas causas da diferença com o MLE calculado só no treino.
   \end{tabular}
 \end{table}
 
-O efeito da prior é desprezível (no máximo 0,08\%, peso da prior abaixo de 0,5\%); a diferença para o MLE vem quase toda de a posterior usar só o treino.
-Três análises complementares (bônus) mostram quando isso deixaria de valer:
+O efeito da prior é desprezível: no máximo 0,08\%, com peso da prior abaixo de 0,5\%.
+A diferença em relação ao MLE vem quase toda do fato de a posterior usar apenas o treino.
+
+\subsubsection{Análises complementares}
+
+Três análises adicionais mostram em que condições a prior deixaria de ser irrelevante.
 \begin{itemize}
-  \item \textbf{Prior forte e errada} ($\mu_0 = \SI{200}{ms}$, $\tau_0 = \SI{1}{ms}$) no RTT de download: com 450 testes,
-        o \clA{} ainda fica em $\mu_n = \SI{24}{ms}$ (o dobro da média amostral) e o \clB{}, em \SI{184}{ms}.
-        O peso da prior depende da precisão dos dados, $n/\sigma^2$, e não só de $n$: no \clB{}, $373/3190 \approx 0{,}12$, contra 1 da prior.
-  \item \textbf{Sensibilidade a $a_0$} na prior do throughput: com $a_0 = 1$, 3 ou 5, o throughput médio a posteriori varia menos de \SI{1}{Mbps}.
-        A prior ``um teste fictício de 500~Mbps'' ($a_0 = k$) seria estreita no \clA{} (451 a \SI{557}{Mbps}) e excluiria o valor real (594),
-        mas 450 testes a corrigem (593,9).
-  \item \textbf{Sensibilidade a $n_t$}: a média da posterior de $p$ não muda, mas os desvios padrão caem como $1/\sqrt{n_t}$.
-        Com $n_t = \num{10000}$ a cobertura da perda cai para 15\% e 9\%; com $n_t = 100$ sobe para 98--99\%.
-        O $n_t$ que calibraria a variância seria $\approx 330$ no \clA{} e $\approx 115$ no \clB{}: é a sobredispersão vista de outra forma.
+  \item Prior forte e errada: com $\mu_0 = \SI{200}{ms}$ e $\tau_0 = \SI{1}{ms}$ no RTT de download,
+        o \clA{} ainda fica em $\mu_n = \SI{24}{ms}$ depois de 450 medições (o dobro da média amostral), e o \clB{}, em \SI{184}{ms}.
+        O peso da prior depende da precisão dos dados, $n/\sigma^2$, e não apenas de $n$:
+        no \clB{}, $373/3190 \approx 0{,}12$, contra 1 da prior.
+  \item Sensibilidade a $a_0$: com $a_0 = 1$, 3 ou 5 na prior do throughput, o throughput médio a posteriori varia menos de \SI{1}{Mbps}.
+        Já a prior que equivale a ``uma medição fictícia de \SI{500}{Mbps}'' ($a_0 = k$) seria estreita no \clA{} (de 451 a \SI{557}{Mbps})
+        e excluiria o valor real (594), embora 450 medições a corrijam (593,9).
+  \item Sensibilidade a $n_t$: a média da posterior de $p$ não muda, mas os desvios padrão caem como $1/\sqrt{n_t}$.
+        Com $n_t = \num{10000}$, a cobertura da perda cai para 15\% e 9\%; com $n_t = 100$, sobe para 98\% a 99\%.
+        O $n_t$ que calibraria a variância seria de $\approx 330$ no \clA{} e de $\approx 115$ no \clB{}, o que é outra forma de expressar a sobredispersão.
 \end{itemize}

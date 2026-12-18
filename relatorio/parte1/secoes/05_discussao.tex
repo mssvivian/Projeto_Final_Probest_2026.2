@@ -1,46 +1,70 @@
 \section{Discussão e conclusão}
 \label{sec:discussao}
 
-\paragraph{Interpretação.}
-A análise exploratória mostrou que o RTT é dominado pela distância entre cliente e servidor e que o throughput é limitado pelo plano de cada cliente,
-mas também cai quando o servidor é distante.
-O par escolhido resume esses dois mundos: o \clA{} é homogêneo (pico estreito no teto do plano, RTT de \SI{\approx 12}{ms}),
-enquanto o \clB{} mistura testes próximos e distantes, inclusive pela rota longa do server07.
+\subsection{Hipóteses iniciais}
 
-\paragraph{MLE $\times$ Bayes.}
-As estimativas pontuais praticamente coincidem: a média da posterior difere do MLE em no máximo 3,9\% (\cref{tab:mle-bayes}).
-O efeito da prior é desprezível (no máximo 0,08\%), porque as priors são fracas e o treino tem 370 a 450 testes (370 a 450 mil pacotes na perda);
-a diferença vem de a posterior usar só os 70\% iniciais dos dados.
-A prior só faria diferença se fosse forte e errada, e mesmo assim o quanto ela pesa depende da dispersão dos dados ($n/\sigma^2$),
-não apenas do número de testes: com a mesma prior errada, o \clB{} fica muito mais preso a ela que o \clA{}.
-A vantagem prática da abordagem bayesiana aqui não está na estimativa pontual, mas na \textbf{preditiva},
-que dá uma distribuição para o próximo teste incorporando a incerteza sobre o parâmetro.
+A análise exploratória confirmou a primeira hipótese (H1): o RTT é determinado principalmente pelo comprimento do caminho entre cliente e servidor,
+e os clientes que se comunicam com servidores próximos e distantes têm distribuições de RTT com dois picos.
+A segunda (H2) se confirmou apenas em parte. O throughput é de fato limitado pelo plano de cada cliente,
+mas também cai, cerca de 4,5 vezes, quando o caminho até o servidor é longo.
+A terceira (H3) vale para a maioria dos clientes, mas não para o \clA{}, cuja perda média é de 5,3\%
+e que só não perde pacotes em 0,2\% das medições.
+A quarta (H4) falhou para quatro clientes, que mudaram de comportamento no mesmo dia (22/08) e foram descartados da escolha do par;
+para os dois clientes escolhidos, o teste de Ljung--Box não indicou autocorrelação relevante, exceto na perda do \clB{}.
 
-\paragraph{Previsão $\times$ teste.}
-A preditiva acerta a \textbf{média} do período de teste em todas as variáveis, dentro do ruído da própria média do teste.
-A \textbf{variância} só é bem prevista no RTT (Normal), e em parte porque $\sigma^2$ foi estimado com todos os dados.
-A Gamma superestima a variância do throughput e a Binomial subestima a da perda, e a cobertura dos intervalos de 95\%
-vai de 43\% (perda do \clB{}) a 100\% com intervalos que incluem valores impossíveis (RTT negativo no \clB{}).
-Em resumo: o modelo serve para prever o comportamento médio, mas não para dizer quão diferente pode ser um teste individual.
+O par escolhido resume esses resultados.
+O \clA{} é homogêneo, com o throughput concentrado no teto do plano e RTT de \SI{\approx 12}{ms};
+o \clB{} mistura medições próximas e distantes, inclusive as feitas com o \texttt{server07} pela rota longa.
 
-\paragraph{Limitações dos modelos.}
-\begin{itemize}
-  \item \textbf{Forma}: a Gamma só tem assimetria positiva, enquanto o throughput do \clA{} tem assimetria negativa (teto do plano);
-        a Normal admite RTT negativo e não tem cauda direita; a Binomial com $n_t$ fixo não tem sobredispersão nem excesso de zeros.
-  \item \textbf{Mistura}: no \clB{}, um modelo de um só pico fica entre os grupos ``perto'' e ``longe''. Uma mistura de duas Normais,
-        ou modelar cada servidor (ou cada rota) separadamente, descreveria melhor os dados (\cref{fig:bonus-mistura}).
-  \item \textbf{Parâmetros fixos}: tratar $\sigma^2$ e $k$ como conhecidos ignora a incerteza deles, e $n_t = 1000$ é uma hipótese que
-        controla diretamente a confiança na perda. Com a autocorrelação da perda do \clB{}, isso torna os intervalos de credibilidade
-        \textbf{otimistas}: devem ser lidos como limites inferiores para a incerteza real.
-  \item \textbf{Independência e estacionariedade}: não encontramos autocorrelação relevante (exceto na perda do \clB{}),
-        e a fração de testes distantes é a mesma no treino e no teste; ainda assim, o corte cronológico supõe que o mês seguinte
-        se comporta como o anterior, o que não vale para os clientes descartados por mudança de plano.
-\end{itemize}
+\subsection{Máxima verossimilhança e inferência bayesiana}
 
-\paragraph{Conclusão.}
-Os modelos sugeridos (Normal, Gamma e Binomial com priors conjugadas) são simples e dão fórmulas fechadas para a estimação, a preditiva e,
-na Parte 2, para o teste de hipótese.
-Eles acertam a média, que é o que a conjugação e o MLE garantem, mas não a forma das distribuições.
-Com centenas de testes, a prior deixa de importar e a qualidade da inferência passa a depender quase só da likelihood:
-onde ela descreve bem os dados (RTT do \clA{}) a preditiva é útil; onde não descreve (mistura no \clB{}, sobredispersão da perda),
-a preditiva acerta o centro e erra a variabilidade.
+As estimativas pontuais das duas abordagens praticamente coincidem: a média da posterior difere do MLE em no máximo 3,9\% (\cref{tab:mle-bayes}).
+O efeito da prior é desprezível (no máximo 0,08\%), porque as priors são fracas e o treino tem de 373 a 450 medições
+(de \num{373000} a \num{450000} pacotes, no caso da perda).
+A diferença que resta vem do fato de a posterior usar apenas os primeiros 70\% das medições.
+A prior só teria peso se fosse forte e errada, e, mesmo assim, esse peso depende da precisão dos dados ($n/\sigma^2$), e não apenas do número de medições:
+com a mesma prior errada, a posterior do \clB{}, cujo RTT é muito mais disperso, fica muito mais próxima da prior que a do \clA{}.
+A vantagem prática da abordagem bayesiana, neste trabalho, não está na estimativa pontual, mas na distribuição preditiva,
+que descreve a próxima medição levando em conta a incerteza sobre o parâmetro.
+
+\subsection{Previsão e conjunto de teste}
+
+A distribuição preditiva acertou a média do período de teste em todas as variáveis, dentro do ruído da própria média do conjunto de teste.
+A variância só foi bem prevista no RTT, com a Normal, e em parte porque $\sigma^2$ foi estimado com todas as medições.
+A Gamma superestimou a variância do throughput, e a Binomial subestimou a da perda.
+A cobertura dos intervalos de 95\% variou de 43\%, na perda do \clB{}, a 100\%, neste caso com intervalos que incluem valores impossíveis,
+como RTTs negativos.
+Em resumo, os modelos servem para prever o comportamento médio de cada cliente,
+mas não para indicar o quanto uma medição individual pode se afastar dele.
+
+\subsection{Limitações}
+
+A primeira limitação é a forma das distribuições.
+A Gamma só produz assimetria positiva, enquanto o throughput do \clA{} tem assimetria negativa, por causa do teto do plano e das quedas ocasionais;
+a Normal admite RTTs negativos e não tem a cauda longa à direita observada;
+e a Binomial com $n_t$ fixo não comporta a sobredispersão nem o excesso de zeros da perda.
+
+A segunda é a mistura de populações no \clB{}.
+Um modelo de um só pico fica entre os grupos próximo e distante.
+Uma mistura de duas Normais (\cref{fig:bonus-mistura}), ou um modelo separado para cada rota, descreveria melhor esses dados.
+
+A terceira está nos parâmetros fixados.
+Tratar $\sigma^2$ e $k$ como conhecidos ignora a incerteza sobre eles, e o valor $n_t = 1000$ é uma suposição que controla diretamente
+a largura da posterior da perda.
+Somado à autocorrelação da perda do \clB{}, isso torna os intervalos de credibilidade otimistas:
+eles devem ser lidos como limites inferiores para a incerteza real.
+
+A última é a estacionariedade.
+Não encontramos autocorrelação relevante, exceto na perda do \clB{}, e a fração de medições distantes é a mesma no treino e no teste.
+Ainda assim, a divisão cronológica supõe que o período futuro se comporta como o passado,
+o que não vale para os clientes descartados por mudança de plano.
+
+\subsection{Conclusão}
+
+Os modelos sugeridos no enunciado (Normal, Gamma e Binomial, com priors conjugadas) são simples
+e levam a fórmulas fechadas para a estimação, para a distribuição preditiva e, na Parte~II, para o teste de hipótese.
+Eles acertam a média, o que o MLE e a atualização conjugada garantem, mas não a forma das distribuições.
+Com centenas de medições, a prior deixa de importar, e a qualidade da inferência passa a depender quase só da verossimilhança.
+Onde os dados têm um só pico, como no RTT do \clA{}, a preditiva acerta a média e a variância, embora a distribuição não seja Normal.
+Onde o modelo não descreve os dados, como na mistura do \clB{} e na perda sobredispersa,
+a preditiva acerta o centro, mas erra a variabilidade.

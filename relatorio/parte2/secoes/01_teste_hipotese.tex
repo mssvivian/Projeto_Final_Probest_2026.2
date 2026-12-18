@@ -1,85 +1,79 @@
 \section{Teste de hipótese}
 \label{sec:teste}
 
-Fonte: \texttt{06\_lrt.ipynb}. Nível de significância $\alpha = 0{,}05$, com valor crítico $\chi^2_{1;\,0{,}95} = \num{3.841}$.
+Nesta parte, comparamos os dois clientes com o teste da razão de verossimilhança (LRT).
+Em todos os testes, usamos o nível de significância $\alpha = 0{,}05$, cujo valor crítico na distribuição $\chi^2_1$ é $\num{3.841}$.
 
 \subsection{Escolha do par e dos parâmetros conhecidos}
 \label{sec:par}
 
-Comparamos os mesmos dois clientes da Parte 1, A = \clA{} e B = \clB{}, com todos os testes de cada um
-($n_A = 644$, $n_B = 534$ no download e 533 no upload).
-Na análise exploratória eles foram escolhidos por terem comportamentos distintos \cite{enunciado2026}:
-o \clA{} fala apenas com servidores próximos (RTT de download médio de \SI{11,7}{ms}, um só pico) e tem throughput estável, colado no teto do plano;
-o \clB{} representa a maioria dos clientes, com 35\% dos testes de download por rotas distantes (RTT médio de \SI{46,8}{ms}, bimodal)
-e throughput muito disperso (CV de 0,56 contra 0,04).
-Um ponto torna o par interessante para o teste: apesar das distribuições muito diferentes, as médias de download são quase iguais (594 e \SI{611}{Mbps}).
-O par é o mesmo nas duas variáveis, e nos dois testes o RTT e o throughput são os de download; o upload é analisado como bônus.
+Comparamos os mesmos dois clientes da Parte~I (\cref{sec:escolha}), A = \clA{} e B = \clB{}, usando todas as medições de cada um
+($n_A = 644$ e $n_B = 534$ no download, e 533 no upload).
+Eles foram escolhidos na análise exploratória por terem comportamentos distintos.
+O \clA{} tem caminhos curtos até todos os servidores, tem RTT de download médio de \SI{11,7}{ms}, com um só pico,
+e throughput estável, junto ao teto do plano.
+O \clB{} representa a maioria dos clientes: 35\% das suas medições de download seguem rotas longas,
+o RTT médio é de \SI{46,8}{ms}, com dois picos, e o throughput é muito disperso (coeficiente de variação de 0,56, contra 0,04 no \clA{}).
+O par é interessante para o teste porque, apesar de distribuições tão diferentes,
+as médias de download são quase iguais (594 e \SI{611}{Mbps}).
+Nos dois testes, usamos o throughput e o RTT de download; o upload é analisado como complemento.
 
-\paragraph{Como estimar $k$ e $\sigma^2$.}
-Os dois testes supõem um parâmetro \textbf{comum} aos grupos e conhecido.
-Estimamos esse parâmetro pelo MLE no modelo de $H_1$ (cada cliente com a sua taxa ou média), usando os dados dos dois clientes:
-\begin{itemize}
-  \item \textbf{Normal:} $\hat\sigma^2 = \frac{1}{n}\big[\sum_i (y_{Ai}-\bar Y_A)^2 + \sum_i (y_{Bi}-\bar Y_B)^2\big]$, a variância \emph{dentro} dos grupos.
-        A variância dos dois clientes misturados incluiria a diferença entre as médias, justamente o que se quer testar, e reduziria $W$.
-  \item \textbf{Gamma:} $\hat k$ resolve $\log k - \psi(k) = (n_A s_A + n_B s_B)/n$, com $s_g = \log\bar Y_g - \overline{\log Y_g}$;
-        é a mesma equação da Parte 1, agora com uma taxa por cliente, resolvida por Newton--Raphson.
-\end{itemize}
-Os $\hat k$ e $\hat\sigma^2$ individuais da Parte 1 são muito diferentes entre os clientes ($\hat k$ = 349 e 1,9), por isso a sensibilidade a essa escolha é analisada em cada teste.
+Os dois testes supõem que um parâmetro do modelo é conhecido e comum aos dois clientes: $\sigma^2$ na Normal e $k$ na Gamma.
+Estimamos esse parâmetro por máxima verossimilhança no modelo da hipótese alternativa, em que cada cliente tem a sua própria média ou taxa,
+usando os dados dos dois clientes.
+Na Normal, isso resulta em
+\[
+  \hat\sigma^2 = \frac{1}{n}\Big[\sum_i (y_{Ai}-\bar Y_A)^2 + \sum_i (y_{Bi}-\bar Y_B)^2\Big],
+\]
+a variância \emph{dentro} dos grupos.
+Usar a variância dos dois clientes misturados seria um erro, porque ela inclui a diferença entre as médias,
+justamente o que se quer testar, e reduziria a estatística do teste.
+Na Gamma, $\hat k$ é a solução de $\log k - \psi(k) = (n_A s_A + n_B s_B)/n$, com $s_g = \log\bar Y_g - \overline{\log Y_g}$.
+Trata-se da mesma equação da \cref{sec:mle-estimadores}, agora com uma taxa por cliente, e ela também foi resolvida pelo método de Newton--Raphson.
+Como os valores de $\hat k$ e $\hat\sigma^2$ estimados separadamente para cada cliente são muito diferentes (\cref{tab:mle}; $\hat k$ de 349 e de 1,9),
+analisamos em cada teste a sensibilidade da decisão a essa escolha.
 
 \subsection{Throughput (modelo Gamma)}
 \label{sec:lrt-throughput}
 
-Seja $Y_{gi} \mid \beta_g \sim \GammaDist(k, \beta_g)$, $g \in \{A, B\}$, $i = 1, \dots, n_g$, com $k$ conhecido.
-Testamos $H_0: \beta_A = \beta_B = \beta$ contra $H_1: \beta_A \ne \beta_B$, isto é, se as médias $k/\beta_g$ são iguais.
+Sejam $Y_{gi} \mid \beta_g \sim \GammaDist(k, \beta_g)$, com $g \in \{A, B\}$, $i = 1, \dots, n_g$ e $k$ conhecido.
+Testamos $H_0: \beta_A = \beta_B = \beta$ contra $H_1: \beta_A \ne \beta_B$, o que equivale a testar se as médias $k/\beta_g$ são iguais.
 
-\paragraph{1. Verossimilhança sob $H_0$.}
-Com uma taxa comum,
+Sob $H_0$, a taxa é comum aos dois clientes, e a verossimilhança é
 \[
   L_0(\beta) = \prod_{g}\prod_{i=1}^{n_g} \frac{\beta^k}{\Gamma(k)} y_{gi}^{k-1} e^{-\beta y_{gi}}
              = \frac{\beta^{nk}}{\Gamma(k)^n} \Big(\prod_{g,i} y_{gi}\Big)^{k-1} e^{-\beta n\bar Y},
 \]
 em que $n = n_A + n_B$ e $\bar Y = (n_A\bar Y_A + n_B\bar Y_B)/n$ é a média conjunta.
-De $\partial \log L_0/\partial\beta = nk/\beta - n\bar Y = 0$ vem $\hat\beta = k/\bar Y$, e
+De $\partial \log L_0/\partial\beta = nk/\beta - n\bar Y = 0$ obtemos $\hat\beta = k/\bar Y$ e, portanto,
 \[
   L_0(\hat\beta) = \frac{1}{\Gamma(k)^n}\Big(\frac{k}{\bar Y}\Big)^{nk} \Big(\prod_{g,i} y_{gi}\Big)^{k-1} e^{-nk}.
 \]
 
-\paragraph{2. Verossimilhança sob $H_1$.}
-Cada grupo tem a sua taxa, e a verossimilhança se fatora em um termo por grupo:
+Sob $H_1$, cada cliente tem a sua taxa, e a verossimilhança se fatora em um termo por cliente:
 \[
   L_1(\beta_A, \beta_B) = \prod_{g}\frac{\beta_g^{n_g k}}{\Gamma(k)^{n_g}} \Big(\prod_{i} y_{gi}\Big)^{k-1} e^{-\beta_g n_g\bar Y_g}.
 \]
-Maximizando cada termo, $\hat\beta_g = k/\bar Y_g$ e
+Maximizando cada termo separadamente, obtemos $\hat\beta_g = k/\bar Y_g$ e
 \[
   L_1(\hat\beta_A, \hat\beta_B) = \frac{1}{\Gamma(k)^n}\Big(\frac{k}{\bar Y_A}\Big)^{n_A k}\Big(\frac{k}{\bar Y_B}\Big)^{n_B k}
                                   \Big(\prod_{g,i} y_{gi}\Big)^{k-1} e^{-nk}.
 \]
 
-\paragraph{3. Estatística do teste.}
-Na razão, $\Gamma(k)^n$, $\prod y_{gi}^{k-1}$ e $e^{-nk}$ se cancelam, e $k^{nk} = k^{n_A k}k^{n_B k}$:
+Na razão entre as duas verossimilhanças, os fatores $\Gamma(k)^n$, $\prod y_{gi}^{k-1}$ e $e^{-nk}$ se cancelam,
+assim como $k^{nk} = k^{n_A k}k^{n_B k}$. Resta
 \[
   \Lambda = \frac{L_0(\hat\beta)}{L_1(\hat\beta_A, \hat\beta_B)}
           = \frac{\bar Y^{-nk}}{\bar Y_A^{-n_A k}\,\bar Y_B^{-n_B k}}
-          = \Big(\frac{\bar Y_A}{\bar Y}\Big)^{n_A k}\Big(\frac{\bar Y_B}{\bar Y}\Big)^{n_B k}.
+          = \Big(\frac{\bar Y_A}{\bar Y}\Big)^{n_A k}\Big(\frac{\bar Y_B}{\bar Y}\Big)^{n_B k},
 \]
-Logo
+e a estatística do teste é
 \[
-  -2\log\Lambda = -2k\Big[n_A\log\frac{\bar Y_A}{\bar Y} + n_B\log\frac{\bar Y_B}{\bar Y}\Big]
-                = 2k\Big[n_A\log\frac{\bar Y}{\bar Y_A} + n_B\log\frac{\bar Y}{\bar Y_B}\Big]. \qquad\blacksquare
+  W = -2\log\Lambda = 2k\Big[n_A\log\frac{\bar Y}{\bar Y_A} + n_B\log\frac{\bar Y}{\bar Y_B}\Big]. \qquad\blacksquare
 \]
-O termo entre colchetes é não negativo (pela concavidade do log, $\log\bar Y \ge \frac{n_A}{n}\log\bar Y_A + \frac{n_B}{n}\log\bar Y_B$)
-e só é zero quando $\bar Y_A = \bar Y_B$.
-No notebook, conferimos a fórmula fechada contra $-2\log(L_0/L_1)$ calculado diretamente com as densidades.
-
-\paragraph{4. Cálculo e decisão.}
-A \cref{tab:lrt-gamma} traz os valores.
-No \textbf{download}, $\bar Y_A = \num{593.93}$, $\bar Y_B = \num{611.26}$, $\bar Y = \num{601.79}$~Mbps e $\hat k = \num{4.052}$, o que dá
-\[
-  W_{\text{obs}} = 2 \times \num{4.052} \times \big[644\log(601{,}79/593{,}93) + 534\log(601{,}79/611{,}26)\big]
-                 = 2 \times \num{4.052} \times \num{0.1208} = \num{0.979}.
-\]
-Como $W_{\text{obs}} = \num{0.979} < \num{3.841}$ ($p = 0{,}32$), \textbf{não rejeitamos $H_0$}: os dados não mostram diferença entre os throughputs médios de download.
-No \textbf{upload} (bônus), as médias são 295 e \SI{608}{Mbps} e $W_{\text{obs}} = \num{1089}$: \textbf{rejeitamos $H_0$} com folga.
+O termo entre colchetes é não negativo, pela concavidade do logaritmo
+($\log\bar Y \ge \frac{n_A}{n}\log\bar Y_A + \frac{n_B}{n}\log\bar Y_B$), e só se anula quando $\bar Y_A = \bar Y_B$.
+Conferimos a fórmula fechada comparando-a com $-2\log(L_0/L_1)$ calculado diretamente a partir das densidades.
 
 \begin{table}[H]
   \centering
@@ -97,12 +91,22 @@ No \textbf{upload} (bônus), as médias são 295 e \SI{608}{Mbps} e $W_{\text{ob
   \end{tabular}
 \end{table}
 
-\paragraph{Sensibilidade a $k$.}
-Como $W$ é proporcional a $k$, a decisão muda quando $k$ passa de $k^\ast = \num{3.841}/(2[\ldots]) = 15{,}9$ no download (\cref{fig:lrt-k}).
-O $k$ adotado (4,05), o ajuste com os dois clientes misturados (4,05) e o $\hat k$ do \clB{} (1,9) não rejeitam $H_0$;
-o $\hat k$ do \clA{} (349) daria $W = 84$ e rejeitaria.
-O teste de Welch, que não supõe forma nem variância comuns, também não rejeita a igualdade das médias de download ($t = -1{,}17$, $p = 0{,}24$),
-o que reforça a decisão com o $k$ adotado.
+A \cref{tab:lrt-gamma} apresenta os valores.
+No download, $\bar Y_A = \num{593.93}$, $\bar Y_B = \num{611.26}$, $\bar Y = \SI{601.79}{Mbps}$ e $\hat k = \num{4.052}$, o que dá
+\[
+  W_{\text{obs}} = 2 \times \num{4.052} \times \big[644\log(601{,}79/593{,}93) + 534\log(601{,}79/611{,}26)\big]
+                 = 2 \times \num{4.052} \times \num{0.1208} = \num{0.979}.
+\]
+Como $W_{\text{obs}} < \num{3.841}$ ($p = 0{,}32$), não rejeitamos $H_0$:
+os dados não mostram diferença entre os throughputs médios de download dos dois clientes.
+No upload, as médias são de 295 e \SI{608}{Mbps}, $W_{\text{obs}} = \num{1089}$, e rejeitamos $H_0$ com ampla margem.
+
+Como $W$ é proporcional a $k$, a decisão no download depende do valor suposto para esse parâmetro.
+Ela passa a ser de rejeição quando $k$ supera $k^\ast = \num{3.841}/(2 \times \num{0.1208}) = 15{,}9$ (\cref{fig:lrt-k}).
+O $k$ adotado (4,05), o estimado com os dois clientes misturados (também 4,05) e o $\hat k$ do \clB{} (1,9) não levam à rejeição;
+já o $\hat k$ do \clA{} (349) daria $W = 84$ e levaria.
+O teste de Welch, que não supõe uma forma de distribuição nem uma variância comum, também não rejeita a igualdade das médias de download
+($t = -1{,}17$, $p = 0{,}24$), o que reforça a decisão obtida com o $k$ adotado.
 
 \begin{figure}[H]
   \centering
@@ -114,46 +118,37 @@ o que reforça a decisão com o $k$ adotado.
 \subsection{RTT (modelo Normal)}
 \label{sec:lrt-rtt}
 
-Seja $Y_{gi} \mid \mu_g \sim \Normal(\mu_g, \sigma^2)$, com $\sigma^2$ conhecida.
+Sejam $Y_{gi} \mid \mu_g \sim \Normal(\mu_g, \sigma^2)$, com $\sigma^2$ conhecida.
 Testamos $H_0: \mu_A = \mu_B = \mu$ contra $H_1: \mu_A \ne \mu_B$.
 
-\paragraph{1. Verossimilhança sob $H_0$.}
+Sob $H_0$, a verossimilhança
 \[
-  L_0(\mu) = (2\pi\sigma^2)^{-n/2}\exp\Big\{-\frac{1}{2\sigma^2}\sum_{g}\sum_{i}(y_{gi} - \mu)^2\Big\},
+  L_0(\mu) = (2\pi\sigma^2)^{-n/2}\exp\Big\{-\frac{1}{2\sigma^2}\sum_{g}\sum_{i}(y_{gi} - \mu)^2\Big\}
 \]
-maximizada em $\hat\mu = \bar Y$, a média conjunta:
+é maximizada na média conjunta, $\hat\mu = \bar Y$, e vale
 $L_0(\hat\mu) = (2\pi\sigma^2)^{-n/2}\exp\big\{-\frac{1}{2\sigma^2}\sum_{g,i}(y_{gi} - \bar Y)^2\big\}$.
-
-\paragraph{2. Verossimilhança sob $H_1$.}
+Sob $H_1$, a verossimilhança
 \[
-  L_1(\mu_A, \mu_B) = (2\pi\sigma^2)^{-n/2}\exp\Big\{-\frac{1}{2\sigma^2}\sum_{g}\sum_{i}(y_{gi} - \mu_g)^2\Big\},
+  L_1(\mu_A, \mu_B) = (2\pi\sigma^2)^{-n/2}\exp\Big\{-\frac{1}{2\sigma^2}\sum_{g}\sum_{i}(y_{gi} - \mu_g)^2\Big\}
 \]
-maximizada em $\hat\mu_g = \bar Y_g$:
+é maximizada nas médias de cada cliente, $\hat\mu_g = \bar Y_g$, e vale
 $L_1(\hat\mu_A, \hat\mu_B) = (2\pi\sigma^2)^{-n/2}\exp\big\{-\frac{1}{2\sigma^2}\sum_{g,i}(y_{gi} - \bar Y_g)^2\big\}$.
 
-\paragraph{3. Estatística do teste.}
-Os fatores $(2\pi\sigma^2)^{-n/2}$ se cancelam, e
+Na razão, os fatores $(2\pi\sigma^2)^{-n/2}$ se cancelam, e
 \[
   -2\log\Lambda = \frac{1}{\sigma^2}\Big[\sum_{g,i}(y_{gi} - \bar Y)^2 - \sum_{g,i}(y_{gi} - \bar Y_g)^2\Big].
 \]
-Dentro de cada grupo, $\sum_i (y_{gi} - \bar Y)^2 = \sum_i (y_{gi} - \bar Y_g)^2 + n_g(\bar Y_g - \bar Y)^2$
-(o termo cruzado se anula porque $\sum_i (y_{gi} - \bar Y_g) = 0$). Logo o colchete vale $n_A(\bar Y_A - \bar Y)^2 + n_B(\bar Y_B - \bar Y)^2$.
-Como $\bar Y_A - \bar Y = \frac{n_B}{n}(\bar Y_A - \bar Y_B)$ e $\bar Y_B - \bar Y = -\frac{n_A}{n}(\bar Y_A - \bar Y_B)$,
+Dentro de cada cliente, $\sum_i (y_{gi} - \bar Y)^2 = \sum_i (y_{gi} - \bar Y_g)^2 + n_g(\bar Y_g - \bar Y)^2$,
+porque o termo cruzado se anula ($\sum_i (y_{gi} - \bar Y_g) = 0$).
+O colchete se reduz, portanto, a $n_A(\bar Y_A - \bar Y)^2 + n_B(\bar Y_B - \bar Y)^2$.
+Usando $\bar Y_A - \bar Y = \frac{n_B}{n}(\bar Y_A - \bar Y_B)$ e $\bar Y_B - \bar Y = -\frac{n_A}{n}(\bar Y_A - \bar Y_B)$,
 \[
   n_A\frac{n_B^2}{n^2}(\bar Y_A - \bar Y_B)^2 + n_B\frac{n_A^2}{n^2}(\bar Y_A - \bar Y_B)^2 = \frac{n_A n_B}{n}(\bar Y_A - \bar Y_B)^2,
 \]
-e portanto
+e a estatística do teste é
 \[
   W = -2\log\Lambda = \frac{1}{\sigma^2}\frac{n_A n_B}{n_A + n_B}(\bar Y_A - \bar Y_B)^2. \qquad\blacksquare
 \]
-
-\paragraph{4. Cálculo e decisão.}
-No \textbf{download}, $\bar Y_A = \SI{11,75}{ms}$, $\bar Y_B = \SI{46,76}{ms}$, $n_A = 644$, $n_B = 534$ e $\hat\sigma^2 = \SI{1463,7}{ms^2}$:
-\[
-  W_{\text{obs}} = \frac{1}{\num{1463.7}}\cdot\frac{644 \times 534}{1178}\cdot(11{,}75 - 46{,}76)^2 = \num{244.5} > \num{3.841},
-\]
-e \textbf{rejeitamos $H_0$} ($p \approx 10^{-55}$): o RTT médio do \clB{} é maior.
-No \textbf{upload} (bônus), $W_{\text{obs}} = \num{102.8}$ e a conclusão é a mesma (\cref{tab:lrt-normal}).
 
 \begin{table}[H]
   \centering
@@ -171,13 +166,21 @@ No \textbf{upload} (bônus), $W_{\text{obs}} = \num{102.8}$ e a conclusão é a 
   \end{tabular}
 \end{table}
 
-Ao contrário do throughput, a decisão \textbf{não depende} da variância escolhida: mesmo com a maior delas (a do \clB{}), $W$ fica muito acima de 3,841.
+No download, com $\bar Y_A = \SI{11,75}{ms}$, $\bar Y_B = \SI{46,76}{ms}$, $n_A = 644$, $n_B = 534$ e $\hat\sigma^2 = \SI{1463,7}{ms^2}$,
+\[
+  W_{\text{obs}} = \frac{1}{\num{1463.7}}\cdot\frac{644 \times 534}{1178}\cdot(11{,}75 - 46{,}76)^2 = \num{244.5} > \num{3.841}.
+\]
+Rejeitamos $H_0$ ($p \approx 10^{-55}$): o RTT médio do \clB{} é maior que o do \clA{}.
+No upload, $W_{\text{obs}} = \num{102.8}$, e a conclusão é a mesma (\cref{tab:lrt-normal}).
+Ao contrário do que ocorre no throughput, aqui a decisão não depende da variância suposta:
+mesmo com a maior delas, a do \clB{}, $W$ fica muito acima de 3,841.
 
-\subsection{Par de controle (bônus)}
+\subsection{Par de controle}
 \label{sec:controle}
 
-Para verificar que o teste não rejeita sempre, repetimos os quatro testes com client02 $\times$ client03, dois clientes parecidos na EDA
-(medianas de download de 824 e \SI{812}{Mbps}, mediana do RTT de download de \SI{10}{ms} nos dois).
+Como verificação complementar, repetimos os quatro testes com dois clientes parecidos na análise exploratória,
+o \texttt{client02} e o \texttt{client03} (medianas de download de 824 e \SI{812}{Mbps} e mediana do RTT de download de \SI{10}{ms} nos dois).
+O objetivo é confirmar que o teste não rejeita $H_0$ em qualquer situação.
 
 \begin{table}[H]
   \centering
@@ -196,4 +199,5 @@ Para verificar que o teste não rejeita sempre, repetimos os quatro testes com c
   \end{tabular}
 \end{table}
 
-Três dos quatro testes não rejeitam $H_0$. O upload rejeita com uma diferença de 7\% entre as médias, o que mostra a sensibilidade do teste com $n \approx 500$ por grupo.
+Três dos quatro testes não rejeitam $H_0$ (\cref{tab:lrt-controle}).
+O de upload rejeita com uma diferença de 7\% entre as médias, o que ilustra a sensibilidade do teste com cerca de 500 medições por cliente.
