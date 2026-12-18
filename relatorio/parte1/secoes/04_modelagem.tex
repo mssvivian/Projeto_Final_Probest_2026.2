@@ -201,12 +201,14 @@ A causa do desajuste é a forma da distribuição, e não a resolução das medi
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}{0.49\linewidth}
+  \begin{subfigure}{\linewidth}
     \includegraphics[width=\linewidth]{mle_bonus_logrtt_qq.png}
     \caption{QQ plots de $\log(\text{RTT})$ contra a Normal.}
     \label{fig:bonus-log}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.49\linewidth}
+  \end{subfigure}
+
+  \vspace{0.5cm}
+  \begin{subfigure}{\linewidth}
     \includegraphics[width=\linewidth]{mle_bonus_mistura_client06.png}
     \caption{Mistura de duas Normais no RTT do \clB{}.}
     \label{fig:bonus-mistura}
@@ -340,8 +342,13 @@ com
   \E[Y_{\text{novo}} \mid y] = \frac{k\,b_n}{a_n - 1}, \qquad
   \Var[Y_{\text{novo}} \mid y] = \frac{k(k + a_n - 1)\,b_n^2}{(a_n - 1)^2(a_n - 2)} .
 \]
-Essa distribuição é a Gamma do throughput com $\beta$ incerto: sortear $\beta$ da posterior e, em seguida, $y \sim \GammaDist(k, \beta)$
-reproduz a fórmula (\cref{fig:betaprime}).
+Essa fórmula vem de uma integral: como $\beta$ não é conhecido, a preditiva é a média das distribuições $\GammaDist(k, \beta)$, ponderada pela posterior de $\beta$.
+A mesma distribuição pode ser obtida por simulação, sem resolver a integral, em dois passos: primeiro sorteia-se $\beta$ da posterior $\GammaDist(a_n, b_n)$ e, com esse valor, sorteia-se $y \sim \GammaDist(k, \beta)$.
+Como cada repetição usa um $\beta$ diferente, a incerteza sobre o parâmetro entra automaticamente nos valores sorteados.
+A \cref{fig:betaprime} compara o histograma de 200 mil valores gerados dessa forma com a densidade dada pela fórmula.
+As duas coincidem, o que confirma tanto a fórmula quanto a parametrização da Beta-prime discutida na nota de rodapé.
+A figura mostra ainda uma terceira curva, a Gamma com $\beta$ fixo em $\E[\beta \mid y]$, que ignora a incerteza sobre $\beta$.
+
 Na perda, $X_{\text{novo}} \mid D \sim \text{BetaBinomial}(n_\star = 1000,\ a_n,\ b_n)$, com
 \[
   \E[X_{\text{novo}} \mid D] = n_\star\frac{a_n}{a_n+b_n}, \qquad
@@ -353,11 +360,15 @@ Depois de centenas de medições, a incerteza sobre o parâmetro é pequena:
 o desvio padrão de $\beta$ é 0,25\% do seu valor no \clA{} e 3,7\% no \clB{},
 e, no RTT de download do \clA{}, $\tau_n^2 = \SI{0,07}{ms^2}$, contra $\sigma^2 = \SI{32}{ms^2}$.
 Quase toda a largura da preditiva vem, portanto, da variação natural dos dados.
+Por isso, na \cref{fig:betaprime}, a Gamma com $\beta$ fixo quase coincide com a preditiva, mesmo no \clB{}.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\linewidth]{bayes_betaprime_simulacao.png}
-  \caption{Preditiva do throughput de download: simulação em dois passos, fórmula da Beta-prime e Gamma com $\beta$ fixo em $\E[\beta \mid y]$.}
+  \caption{Preditiva do throughput de download.
+           Histograma: simulação em dois passos ($\beta$ sorteado da posterior e, em seguida, $y \sim \GammaDist(k, \beta)$).
+           Linha vermelha: fórmula da Beta-prime.
+           Linha pontilhada: Gamma com $\beta$ fixo em $\E[\beta \mid y]$, sem a incerteza sobre $\beta$.}
   \label{fig:betaprime}
 \end{figure}
 
