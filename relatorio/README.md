@@ -1,21 +1,19 @@
 # Relatório (LaTeX)
 
-Dois documentos, um por parte do projeto, com preâmbulo comum:
+Um único documento (`main.tex` → um PDF) com as duas partes do projeto:
+a Parte 1 (EDA, MLE, Bayes) e a Parte 2 (teste da razão de verossimilhança),
+cada uma com a estrutura pedida no enunciado.
 
 ```
 relatorio/
+├── main.tex               documento único: \part{Parte 1} + \part{Parte 2}
+├── latexmkrc
 ├── comum/
 │   ├── preambulo.tex      pacotes, macros (\todo, \E, \Var, \clA, \clB...)
 │   ├── metadados.tex      autores, disciplina, link do código
 │   └── referencias.bib    bibliografia (biblatex + biber)
-├── parte1/
-│   ├── main.tex           EDA, MLE, Bayes
-│   ├── latexmkrc
-│   └── secoes/01_...06_*.tex
-└── parte2/
-    ├── main.tex           teste da razão de verossimilhança
-    ├── latexmkrc
-    └── secoes/01_...03_*.tex
+├── parte1/secoes/         01_introducao ... 06_ia_codigo
+└── parte2/secoes/         01_teste_hipotese ... 03_ia_codigo
 ```
 
 ## Compilar
@@ -24,12 +22,10 @@ Jeito mais fácil: rodar o script, que instala o LaTeX se faltar, compila e abre
 
 ```
 # Windows (PowerShell, dentro de relatorio/)
-powershell -ExecutionPolicy Bypass -File .\compilar.ps1          # Parte 1
-powershell -ExecutionPolicy Bypass -File .\compilar.ps1 parte2   # Parte 2
+powershell -ExecutionPolicy Bypass -File .\compilar.ps1
 
 # Linux (dentro de relatorio/)
-bash compilar.sh          # Parte 1
-bash compilar.sh parte2   # Parte 2
+bash compilar.sh
 ```
 
 Manualmente:
@@ -37,12 +33,10 @@ Manualmente:
 Requer uma distribuição TeX (MiKTeX ou TeX Live) com `latexmk` e `biber`.
 
 ```
-cd relatorio/parte1
+cd relatorio
 latexmk          # gera build/main.pdf
 latexmk -c       # limpa os auxiliares
 ```
-
-O mesmo vale para `relatorio/parte2`.
 
 ## Convenções
 
@@ -57,4 +51,4 @@ O mesmo vale para `relatorio/parte2`.
   `\finalfalse` por `\finaltrue` em `comum/preambulo.tex`.
 - Números com vírgula decimal: `\num{593.93}` → 593,93.
 - O PDF gerado (`build/`) não é versionado. Para a entrega, anexe o PDF
-  compilado ou crie uma tag (`git tag entrega-parte1`).
+  compilado ou crie uma tag (`git tag entrega`).

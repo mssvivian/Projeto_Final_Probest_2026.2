@@ -1,6 +1,6 @@
-# Configuração do latexmk para os relatórios.
-# Uso (dentro de relatorio/parte1 ou relatorio/parte2):  latexmk
-# Limpar:                                               latexmk -c
+# Configuração do latexmk para o relatório (um único PDF com as Partes 1 e 2).
+# Uso (dentro de relatorio/):  latexmk
+# Limpar:                      latexmk -c
 $pdf_mode = 1;            # pdfLaTeX
 $out_dir  = 'build';      # auxiliares e PDF ficam em build/ (ignorado pelo git)
 $bibtex_use = 2;          # roda biber quando necessário
