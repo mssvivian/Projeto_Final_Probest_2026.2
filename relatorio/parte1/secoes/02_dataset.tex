@@ -1,12 +1,13 @@
 \section{Descrição do dataset}
 \label{sec:dataset}
 
-Usamos o arquivo \texttt{ndt\_tests\_corrigido.csv}, fornecido pela professora
-(o enunciado o chama de \texttt{ndt\_tests\_tratado.csv}).
-Ele tem \num{7087} testes, feitos entre 01/08/2025 e 30/08/2025 (horários em UTC),
-por 13 clientes (\texttt{client01} a \texttt{client13}, de 461 a 664 testes cada)
-com 7 servidores (\texttt{server01} a \texttt{server07}).
-O \texttt{server07} recebe 53\% dos testes (\num{3746}); os demais recebem entre 536 e 579.
+Usamos o conjunto de dados fornecido com o enunciado \cite{enunciado2026}.
+Ele contém \num{7087} medições feitas entre 01/08/2025 e 30/08/2025 (horários em UTC)
+por 13 clientes (\texttt{client01} a \texttt{client13}), cada um com 461 a 664 medições,
+contra 7 servidores (\texttt{server01} a \texttt{server07}).
+A distribuição entre os servidores é desigual: o \texttt{server07} recebe 53\% das medições (\num{3746}),
+e cada um dos demais recebe entre 536 e 579.
+A \cref{tab:variaveis} lista as variáveis e as unidades adotadas na análise.
 
 \begin{table}[H]
   \centering
@@ -16,31 +17,33 @@ O \texttt{server07} recebe 53\% dos testes (\num{3746}); os demais recebem entre
     \toprule
     Coluna original & Descrição & Unidade na análise \\
     \midrule
-    \texttt{timestamp} & data e hora do teste & UTC \\
+    \texttt{timestamp} & data e hora da medição & UTC \\
     \texttt{download\_throughput\_bps} & throughput de download & Mbps ($\div 10^6$) \\
     \texttt{upload\_throughput\_bps} & throughput de upload & Mbps ($\div 10^6$) \\
-    \texttt{rtt\_download\_sec} & RTT medido no teste de download & ms ($\times 1000$) \\
-    \texttt{rtt\_upload\_sec} & RTT medido no teste de upload & ms ($\times 1000$) \\
+    \texttt{rtt\_download\_sec} & RTT medido durante o download & ms ($\times 1000$) \\
+    \texttt{rtt\_upload\_sec} & RTT medido durante o upload & ms ($\times 1000$) \\
     \texttt{packet\_loss\_percent} & perda de pacotes & fração em $[0,1]$ ($\div 100$) \\
     \texttt{client}, \texttt{server} & identificadores & --- \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\paragraph{Pré-processamento.}
-O carregamento e a limpeza estão no módulo \texttt{comum.py}, usado por todos os notebooks:
+\subsection{Pré-processamento}
+\label{sec:preprocessamento}
+
+O pré-processamento teve três etapas:
 \begin{itemize}
-  \item \textbf{Valores inválidos.} Sete testes têm códigos de falha ($-1$, ou $-0{,}001$ no RTT) em alguma coluna:
-        dois sem a medida de upload e cinco sem a de download e a perda.
-        Só a célula inválida é tratada como ausente (NaN); o restante do teste é mantido.
-        Por isso o número de observações varia um pouco entre variáveis
-        (no \clB{}, por exemplo, 534 testes de download e 533 de upload).
-  \item \textbf{Unidades.} As conversões da \cref{tab:variaveis} são só de legibilidade; a perda em fração é
-        a forma usada pelo modelo Binomial, em que a contagem de pacotes perdidos é
-        $x_t = \mathrm{round}(\text{fração}_t \times n_t)$ com $n_t = 1000$ pacotes por teste
-        (o dataset não informa o número de pacotes; ver \cref{sec:mle}).
-  \item \textbf{Ordem temporal.} Os testes são ordenados pelo \texttt{timestamp}, o que é necessário para
-        a divisão cronológica treino/teste da \cref{sec:bayes}.
+  \item Valores inválidos: sete medições têm um código de falha ($-1$, ou $-0{,}001$ no RTT) em pelo menos uma coluna;
+        duas não têm a medida de upload, e cinco não têm a de download nem a de perda.
+        Como a falha é sempre parcial, tratamos como ausente apenas o valor inválido e mantivemos o restante da medição.
+        Por isso o número de observações varia um pouco entre as variáveis (no \clB{}, por exemplo,
+        há 534 medições de download e 533 de upload).
+        Nenhum outro valor foi removido: valores extremos, como um RTT de \SI{117}{ms} no \clA{},
+        são medidas válidas e fazem parte do que os modelos precisam descrever.
+  \item Conversão de unidades: as conversões da \cref{tab:variaveis} servem apenas para facilitar a leitura,
+        com uma exceção. O modelo Binomial da perda exige uma contagem de pacotes perdidos, mas o conjunto de dados
+        informa apenas a fração perdida. Seguindo a sugestão do enunciado, supomos $n_t = 1000$ pacotes por medição
+        e usamos $x_t = \mathrm{round}(1000 \times \text{fração}_t)$ pacotes perdidos.
+  \item Ordenação: as medições foram ordenadas pelo horário, o que é necessário para a divisão cronológica
+        entre treino e teste da \cref{sec:bayes}.
 \end{itemize}
-Nenhum outro valor foi removido: valores extremos (por exemplo, RTT de \SI{117}{ms} no \clA{})
-são medidas válidas e fazem parte do que os modelos precisam descrever.

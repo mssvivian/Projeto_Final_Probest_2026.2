@@ -1,16 +1,15 @@
 \section{Análise exploratória}
 \label{sec:eda}
 
-Fontes: \texttt{01\_eda.ipynb} (estatísticas e boxplots), \texttt{02\_escolha\_grupos.ipynb} (escolha do par)
-e \texttt{03\_eda\_par.ipynb} (análise do par e modelos candidatos).
-As tabelas completas, com média, mediana, variância, desvio padrão e quantis de cada variável por cliente e por servidor,
-estão em \texttt{resultados/tabelas/estatisticas\_por\_\{cliente,servidor\}.csv}.
+Esta seção começa pelo conjunto completo de medições, comparando servidores e clientes,
+e depois se concentra no par de clientes escolhido para a modelagem.
 
 \subsection{Escolha dos quantis}
 \label{sec:quantis}
 
-Além da média, da variância e do desvio padrão, usamos os quantis da \cref{tab:quantis}.
-Cada cauda é escolhida pelo lado que representa um desempenho ruim para o usuário.
+Além da média, da mediana, da variância e do desvio padrão, usamos os quantis da \cref{tab:quantis}.
+Para cada variável, escolhemos a cauda que corresponde a um desempenho ruim para o usuário:
+a inferior no throughput e a superior no RTT e na perda.
 
 \begin{table}[H]
   \centering
@@ -21,15 +20,16 @@ Cada cauda é escolhida pelo lado que representa um desempenho ruim para o usuá
     Quantil & Variáveis & Motivo \\
     \midrule
     0,5 (mediana) & todas & valor típico, robusto a extremos (no \clB{}, o RTT médio de download é \SI{47}{ms} e a mediana, \SI{10}{ms}) \\
-    0,05 e 0,10 & throughput & cauda \textbf{inferior}: a pior vazão que o usuário encontra com frequência \\
-    0,90, 0,95 e 0,99 & RTT e perda & cauda \textbf{superior}: latência e perda no pior caso; o p99 é a métrica usual de acordos de nível de serviço \\
+    0,05 e 0,10 & throughput & cauda inferior: a pior vazão que o usuário encontra com frequência \\
+    0,90, 0,95 e 0,99 & RTT e perda & cauda superior: latência e perda nas piores medições \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\noindent Também reportamos o quantil 0,01 do throughput e o 0,99 de todas as variáveis porque,
-com 460 a 660 testes por cliente, 1\% ainda corresponde a 5 ou 6 testes.
-Quantis mais extremos (0,999) dependeriam de um ou dois testes e não seriam confiáveis.
+Também reportamos o quantil 0,01 do throughput e o 0,99 de todas as variáveis.
+Com 461 a 664 medições por cliente, o 1\% mais extremo ainda reúne cerca de 5 a 7 medições,
+o que torna esses quantis razoavelmente estáveis.
+Quantis mais extremos, como o 0,999, dependeriam de uma ou duas medições e não seriam confiáveis.
 
 \subsection{Diferenças entre servidores}
 \label{sec:servidores}
@@ -44,7 +44,7 @@ Quantis mais extremos (0,999) dependeriam de um ou dois testes e não seriam con
     \toprule
     Servidor & $n$ & \multicolumn{2}{c}{Download} & \multicolumn{2}{c}{Upload} & \multicolumn{2}{c}{RTT download} & Perda & Sem perda \\
     \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-     & & mediana & p10 & mediana & p10 & mediana & p99 & média & (\% testes) \\
+     & & mediana & p10 & mediana & p10 & mediana & p99 & média & (\% medições) \\
     \midrule
     server01 &  536 & 762 & 106 & 421 & 45 &  11,0 &  17,6 & 2,3 &  1,7 \\
     server02 &  576 & 762 & 106 & 432 & 45 &  11,0 &  18,7 & 2,0 &  2,4 \\
@@ -57,21 +57,40 @@ Quantis mais extremos (0,999) dependeriam de um ou dois testes e não seriam con
   \end{tabular}
 \end{table}
 
-A \cref{tab:resumo-servidor} e a \cref{fig:boxplot-servidor} mostram três blocos de servidores.
-Um agrupamento hierárquico (método de Ward sobre as colunas padronizadas) confirma a separação:
-dentro de cada bloco as fusões ocorrem a distâncias menores que 1, e os blocos só se juntam a distâncias de 2,8 a 10,5.
-\begin{itemize}
-  \item \textbf{server01--03} são praticamente idênticos: download mediano de \SI{\approx 765}{Mbps},
-        RTT mediano de \SI{11}{ms} e p99 de \SI{\approx 18}{ms} (cauda curta).
-  \item \textbf{server04--06} também são idênticos entre si, e \textbf{distantes}: RTT mediano de \SI{\approx 118}{ms},
-        p99 de \SI{\approx 245}{ms} e download mediano de \SI{\approx 169}{Mbps}, 4,5 vezes menor.
-        Metade dos testes não perde nenhum pacote, mas o p99 da perda (\SI{\approx 19}{\percent}) é o maior de todos.
-  \item \textbf{server07} tem RTT mediano baixo (\SI{9}{ms}), mas p99 de servidor distante (\SI{230}{ms}):
-        uma parte dos testes desse servidor segue uma rota longa (\cref{sec:mle}).
-\end{itemize}
-A diferença entre os blocos é de \textbf{distância}, não de qualidade do servidor:
-o mesmo cliente tem RTT de \SI{\approx 10}{ms} com os servidores 01--03 e de \SI{\approx 120}{ms}
-(ou \SI{\approx 225}{ms} para \texttt{client10} e \texttt{client12}) com os servidores 04--06 (\cref{fig:heatmap}).
+A \cref{tab:resumo-servidor} e a \cref{fig:boxplot-servidor} mostram que os servidores formam três blocos.
+Os servidores 01 a 03 são praticamente iguais entre si:
+download mediano de \SI{\approx 765}{Mbps}, RTT mediano de \SI{11}{ms} e p99 do RTT de apenas \SI{\approx 18}{ms}.
+Os servidores 04 a 06 também são semelhantes entre si, mas com desempenho muito pior para a maioria dos clientes:
+o RTT mediano é de \SI{\approx 118}{ms}, o p99 chega a \SI{\approx 245}{ms} e o download mediano cai para \SI{\approx 169}{Mbps},
+cerca de 4,5 vezes menos que no primeiro bloco.
+Nesses servidores, metade das medições não perde nenhum pacote, mas o p99 da perda (\SI{\approx 19}{\percent}) é o maior de todos.
+O \texttt{server07} forma um bloco à parte: seu RTT mediano é baixo (\SI{9}{ms}), mas o p99 (\SI{230}{ms})
+é semelhante ao dos servidores 04 a 06, o que indica que parte das medições desse servidor segue um caminho longo (\cref{sec:mle-diagnostico}).
+
+Um agrupamento hierárquico (método de Ward sobre as colunas padronizadas da \cref{tab:resumo-servidor}) confirma essa divisão.
+Os servidores 04 e 06 se unem à distância 0,18, e os servidores 01 a 03, a no máximo 0,71.
+O \texttt{server05} só se junta aos servidores 04 e 06 à distância 2,76, porque perde mais pacotes (2,7\% contra 1,9\%),
+e o \texttt{server07} se junta aos servidores 01 a 03 a 3,58.
+Os dois grupos resultantes só se unem à distância 10,5.
+
+O conjunto de dados não informa a localização dos servidores, mas o RTT indica que a diferença entre os blocos se deve ao
+comprimento do caminho entre cliente e servidor, e não à qualidade do servidor.
+O argumento se apoia no RTT \emph{mínimo}: filas e congestionamento só aumentam o atraso,
+de modo que o menor RTT observado em um par cliente--servidor reflete o tempo de propagação pelo caminho.
+Para nove clientes (\texttt{client01} a \texttt{client09}), o RTT mínimo com os servidores 04 a 06 fica entre 113 e \SI{117}{ms},
+e de 79\% a 99\% das medições desses pares estão entre 110 e \SI{130}{ms}.
+Um atraso alto e tão estável é característico de propagação, e não de congestionamento, que produziria atrasos variáveis
+e mais perda de pacotes --- o que não ocorre, já que a perda média é praticamente a mesma nas medições com RTT acima
+e abaixo de \SI{50}{ms} (1,96\% e 1,88\%).
+Os mesmos clientes têm RTT mínimo de 8 a \SI{11}{ms} com os servidores 01 a 03, o que descarta uma limitação da conexão do próprio cliente.
+O throughput menor também é coerente com essa explicação, porque a taxa de uma conexão TCP diminui à medida que o RTT aumenta.
+
+Distância, aqui, significa um caminho de rede longo, e não necessariamente uma distância geográfica:
+um desvio de roteamento produziria o mesmo efeito, e os dados não permitem separar as duas situações.
+Além disso, a distância é uma propriedade de cada par cliente--servidor, e não do servidor.
+O mapa de calor da \cref{fig:heatmap} mostra que os servidores 04 a 06 ficam a \SI{\approx 120}{ms} da maioria dos clientes,
+a \SI{\approx 225}{ms} do \texttt{client10} e do \texttt{client12}, mas a apenas 8 a \SI{12}{ms} do \texttt{client11} e do \clA{}.
+Por isso, no restante do relatório, chamamos de \emph{distante} uma medição com RTT acima de \SI{50}{ms}, e não uma medição feita com um determinado servidor.
 
 \begin{figure}[H]
   \centering
@@ -99,7 +118,7 @@ o mesmo cliente tem RTT de \SI{\approx 10}{ms} com os servidores 01--03 e de \SI
     \toprule
     Cliente & $n$ & \multicolumn{2}{c}{Download} & \multicolumn{2}{c}{Upload} & \multicolumn{2}{c}{RTT download} & Perda & Sem perda \\
     \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-     & & mediana & p10 & mediana & p10 & mediana & p99 & média & (\% testes) \\
+     & & mediana & p10 & mediana & p10 & mediana & p99 & média & (\% medições) \\
     \midrule
     client01 & 476 & 893 & 171 & 879 & 184 & 11,0 & 125,6 & 0,52 & 43,9 \\
     client02 & 500 & 824 & 170 & 630 & 185 & 10,0 & 125,1 & 0,78 & 16,4 \\
@@ -118,22 +137,23 @@ o mesmo cliente tem RTT de \SI{\approx 10}{ms} com os servidores 01--03 e de \SI
   \end{tabular}
 \end{table}
 
-Entre clientes (\cref{tab:resumo-cliente,fig:boxplot-cliente}), as diferenças vêm do \textbf{plano contratado}
-e de quais servidores ficam distantes de cada um:
-\begin{itemize}
-  \item \textbf{Throughput.} A maioria tem conexão de \SIrange{800}{900}{Mbps} (client01--04, 06, 07 e 09);
-        client05 e client08 ficam em \SI{\approx 100}{Mbps}, client10 em \SI{\approx 220}{Mbps} e client13 em \SI{\approx 596}{Mbps}.
-        O upload é muito assimétrico em client09, client10 e client12.
-        O p10 do download fica em \SI{\approx 170}{Mbps} para quase todos os clientes: é o throughput dos servidores distantes,
-        e não uma característica do cliente. A exceção mais clara é o client13, com p10 de \SI{591}{Mbps}, quase igual à mediana.
-  \item \textbf{RTT.} A mediana fica entre 10 e \SI{16}{ms} para todos os clientes; o que muda é a \textbf{cauda}.
-        Para 11 dos 13 clientes, o p99 fica entre 120 e \SI{250}{ms}.
-        Só \texttt{client11} e \clA{} têm p99 de \SI{\approx 20}{ms}: todos os servidores ficam perto deles.
-  \item \textbf{Perda.} A maioria tem perda média de 0,5 a 1,5\%.
-        client05, client08 e \clA{} ficam em 5 a 6\%; no \clA{}, só 0,2\% dos testes não têm perda.
-\end{itemize}
-A hipótese inicial (ii) vale, portanto, só para os servidores próximos: com os servidores distantes, o throughput cai
-para \SI{\approx 170}{Mbps} qualquer que seja o plano.
+Entre os clientes (\cref{tab:resumo-cliente,fig:boxplot-cliente}), as diferenças vêm de dois fatores:
+o plano contratado e a existência de caminhos longos entre o cliente e alguns servidores.
+
+No throughput, a maioria dos clientes tem conexão de 800 a \SI{900}{Mbps} (\texttt{client01} a \texttt{client04},
+\texttt{client06}, \texttt{client07} e \texttt{client09}).
+O \texttt{client05} e o \texttt{client08} ficam em \SI{\approx 100}{Mbps}, o \texttt{client10} em \SI{\approx 220}{Mbps}
+e o \clA{} em \SI{\approx 596}{Mbps}; o upload é bem menor que o download no \texttt{client09}, no \texttt{client10} e no \texttt{client12}.
+O p10 do download fica em \SI{\approx 170}{Mbps} para quase todos os clientes.
+Esse valor não é uma característica do cliente, e sim o throughput obtido nas medições distantes.
+A exceção mais clara é o \clA{}, cujo p10 (\SI{591}{Mbps}) é quase igual à mediana.
+
+No RTT, a mediana fica entre 10 e \SI{16}{ms} para todos os clientes; o que os diferencia é a cauda.
+Para 11 dos 13 clientes, o p99 fica entre 120 e \SI{250}{ms}.
+Somente o \texttt{client11} e o \clA{} têm p99 de \SI{\approx 20}{ms}, porque o caminho até todos os servidores é curto para eles.
+
+Na perda, a maioria dos clientes tem média entre 0,5\% e 1,5\%.
+O \texttt{client05}, o \texttt{client08} e o \clA{} ficam entre 5\% e 6\%; no \clA{}, apenas 0,2\% das medições não têm perda.
 
 \begin{figure}[H]
   \centering
@@ -145,43 +165,49 @@ para \SI{\approx 170}{Mbps} qualquer que seja o plano.
 \subsection{Escolha do par \clA{} $\times$ \clB{}}
 \label{sec:escolha}
 
-O enunciado pede dois grupos com comportamentos distintos. Escolhemos \textbf{dois clientes},
-o que permite reaproveitar o par no teste de razão de verossimilhança da Parte 2.
-Além do contraste, usamos dois critérios para que a modelagem faça sentido:
-
+O enunciado pede dois grupos de comportamento distinto. Escolhemos dois clientes,
+o que permite usar o mesmo par no teste de hipótese da Parte~II.
+Além do contraste entre eles, adotamos dois critérios para que a modelagem fizesse sentido:
 \begin{enumerate}
-  \item \textbf{Homogeneidade}: um modelo de um só pico (Normal, Gamma) só se ajusta bem a uma distribuição de um só pico.
-        Medimos isso pela fração de testes com RTT de download acima de \SI{50}{ms}, valor que separa os grupos ``perto'' e ``longe''.
-  \item \textbf{Estabilidade no tempo}: a \cref{sec:bayes} ajusta o modelo nos primeiros 70\% dos testes e o avalia nos 30\% finais.
+  \item Homogeneidade: um modelo de um só pico, como a Normal ou a Gamma, só se ajusta bem a uma distribuição de um só pico.
+        Medimos isso pela fração de medições com RTT de download acima de \SI{50}{ms}, valor que separa as medições próximas das distantes.
+  \item Estabilidade no tempo: a \cref{sec:bayes} ajusta o modelo aos primeiros 70\% das medições e o avalia nos 30\% finais.
         Se o cliente muda de comportamento nesse intervalo, a previsão falha por um motivo alheio ao modelo.
-        Medimos a \emph{deriva}, a variação percentual da média entre esses dois períodos, e consideramos estável
+        Chamamos de \emph{deriva} a variação percentual da média entre esses dois períodos e consideramos estável
         o cliente com deriva de download e de upload abaixo de 25\% em valor absoluto.
 \end{enumerate}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{serie_diaria_por_cliente.png}
-  \caption{Mediana diária do throughput por cliente. A linha tracejada marca, aproximadamente, o início do período de teste de um corte cronológico 70/30.}
+  \caption{Mediana diária do throughput por cliente. A linha tracejada marca, aproximadamente, o início do período de teste na divisão cronológica 70/30.}
   \label{fig:serie-diaria}
 \end{figure}
 
-A \cref{fig:serie-diaria} mostra uma mudança de regime por volta de 22/08 em quatro clientes, justamente perto do corte 70/30:
-client05 e client08 (throughput sobe de \SI{\approx 100}{} para \SI{\approx 850}{Mbps}, deriva de +280\% a +530\%, provável troca de plano),
-client09 (upload cai cerca de 90\%) e client11 (download cai 78\% e upload, 83\%).
-Esses quatro foram descartados. Quanto à forma do RTT, só client11 (0,2\% dos testes acima de \SI{50}{ms})
-e \clA{} (0,3\%) têm um só pico; todos os demais ficam entre 28\% e 37\%.
+A \cref{fig:serie-diaria} mostra uma mudança de regime em quatro clientes no mesmo dia, 22/08, perto do ponto de corte entre treino e teste.
+No \texttt{client05} e no \texttt{client08}, o throughput sobe de \SI{\approx 100}{} para \SI{\approx 850}{Mbps}
+(deriva de +280\% a +530\%);
+no \texttt{client09}, o upload cai cerca de 90\%; e no \texttt{client11}, o download cai 78\% e o upload, 83\%.
+Como a mudança é simultânea nos quatro clientes, é provável que tenha uma causa comum, na rede ou no próprio sistema de medição,
+mas os dados não permitem identificá-la.
+Esses quatro clientes foram descartados.
+Quanto à forma do RTT, apenas o \texttt{client11} (0,2\% das medições acima de \SI{50}{ms}) e o \clA{} (0,3\%)
+têm um só pico; nos demais, essa fração fica entre 28\% e 37\%.
 
-O \textbf{\clA{}} é, assim, o único cliente estável (deriva de $-0{,}1\%$ no download) e com RTT de um só pico.
-Como não existe um segundo cliente com as duas propriedades, o outro grupo tem necessariamente RTT bimodal.
-Escolhemos o \textbf{\clB{}}, que representa o perfil da maioria dos clientes e é um dos mais estáveis
-(deriva de 0,02\% no download e 1,5\% no upload).
-O par é contrastante em todas as variáveis (RTT médio de download de \SI{11,7}{} contra \SI{46,8}{ms};
-CV do download de 0,04 contra 0,56; perda média de 5,3\% contra 0,8\%),
-embora as médias de download sejam quase iguais (594 e \SI{611}{Mbps}), um ponto que volta na Parte 2.
-A bimodalidade do RTT do \clB{} é uma limitação conhecida e assumida nessa escolha.
+O \clA{} é, portanto, o único cliente estável (deriva de $-0{,}1\%$ no download) e com RTT de um só pico.
+Como nenhum outro cliente reúne as duas propriedades, o segundo cliente do par tem necessariamente RTT bimodal.
+Escolhemos o \clB{}, que representa o perfil da maioria dos clientes e está entre os mais estáveis
+(deriva de 0,02\% no download e de 1,5\% no upload).
+Os dois clientes contrastam em todas as variáveis: o RTT médio de download é de \SI{11,7}{ms} no \clA{} e de \SI{46,8}{ms} no \clB{},
+o coeficiente de variação do download é de 0,04 e 0,56, e a perda média é de 5,3\% e 0,8\%.
+As médias de download, por outro lado, são quase iguais (594 e \SI{611}{Mbps}), o que será importante na Parte~II.
+A bimodalidade do RTT do \clB{} é uma limitação conhecida, assumida nessa escolha.
 
 \subsection{Estatísticas do par}
 \label{sec:estat-par}
+
+A \cref{tab:estat-par} apresenta, para as cinco variáveis dos dois clientes, as estatísticas pedidas,
+os quantis da \cref{sec:quantis}, o coeficiente de variação (CV, razão entre o desvio padrão e a média) e a assimetria.
 
 \begin{table}[H]
   \centering
@@ -207,16 +233,21 @@ A bimodalidade do RTT do \clB{} é uma limitação conhecida e assumida nessa es
   \end{tabular}
 \end{table}
 
-\begin{itemize}
-  \item \textbf{Throughput do \clA{}}: o p5 e o p99 ficam a menos de 2\% da mediana e o máximo é \SI{601,3}{Mbps}, o \textbf{teto do plano}.
-        O desvio padrão vem quase todo de 2 testes abaixo de \SI{500}{Mbps} (mínimo de 133), que também dão a assimetria de $-17{,}8$.
-  \item \textbf{Throughput do \clB{}}: média muito abaixo da mediana (611 contra 830), sinal de uma segunda população baixa;
-        o p5 e o p10 já pertencem ao grupo dos servidores distantes.
-  \item \textbf{RTT}: no \clA{}, média e mediana próximas, mas 2 testes acima de \SI{30}{ms} (máximo de \SI{117}{ms}) dão a assimetria de 12,8.
-        No \clB{}, a média é 4,7 vezes a mediana; o p90 (\SI{\approx 119}{ms}) já cai no grupo distante e o p99, num pequeno grupo em \SI{\approx 220}{ms}.
-  \item \textbf{Perda}: o \clA{} perde em média 5,3\% dos pacotes com pouca variação; o \clB{} perde 0,8\%,
-        tem 27\% dos testes sem perda, e o p99 é quase 6 vezes a média.
-\end{itemize}
+No \clA{}, o throughput é praticamente constante.
+O p5 e o p99 do download ficam a menos de 2\% da mediana, 92\% das medições estão entre 590 e \SI{601,3}{Mbps}, o máximo observado,
+e o upload nunca passa de \SI{302,9}{Mbps}.
+Esse limite rígido, de \SI{\approx 600}{Mbps} no download e \SI{\approx 300}{Mbps} no upload, sugere uma limitação de velocidade do plano contratado,
+que chamamos de \emph{teto do plano}; o conjunto de dados, porém, não informa os planos dos clientes.
+O desvio padrão vem quase todo de duas medições abaixo de \SI{500}{Mbps} (a menor é de \SI{133}{Mbps}),
+que também produzem a assimetria de $-17{,}8$.
+O RTT tem média e mediana próximas, mas duas medições acima de \SI{30}{ms} (a maior, de \SI{117}{ms}) geram uma assimetria de 12,8.
+A perda é alta, 5,3\% em média, e varia pouco.
+
+No \clB{}, a média do download fica muito abaixo da mediana (611 contra \SI{830}{Mbps}), sinal de uma segunda população de valores baixos;
+o p5 e o p10 já pertencem às medições distantes.
+No RTT, a média é 4,7 vezes a mediana, o p90 (\SI{\approx 119}{ms}) já está no grupo distante
+e o p99 corresponde a um pequeno grupo em torno de \SI{220}{ms}.
+A perda média é de apenas 0,8\%, com 27\% das medições sem perda, mas o p99 é quase seis vezes a média.
 
 \subsection{Histogramas, boxplots e gráficos de dispersão}
 \label{sec:graficos}
@@ -226,7 +257,7 @@ A bimodalidade do RTT do \clB{} é uma limitação conhecida e assumida nessa es
   \includegraphics[width=\linewidth]{eda_par_histogramas.png}
   \caption{Histogramas das cinco variáveis (linhas) para cada cliente (colunas).
            Os eixos não são compartilhados entre os clientes e vão do quantil 0,5\% ao 99,5\%;
-           a quantidade de testes fora desse intervalo está no título de cada painel.}
+           a quantidade de medições fora desse intervalo está no título de cada painel.}
   \label{fig:hist-par}
 \end{figure}
 
@@ -244,48 +275,63 @@ A bimodalidade do RTT do \clB{} é uma limitação conhecida e assumida nessa es
   \label{fig:box-par}
 \end{figure}
 
-\paragraph{\clA{}: homogêneo, mas não simétrico.}
-O throughput é uma ``parede'' no teto do plano (\SI{\approx 596}{} e \SI{\approx 299}{Mbps}), com cauda curta \textbf{à esquerda}
-formada por poucos testes ruins, que aparecem como outliers num boxplot cuja caixa é quase uma linha (\cref{fig:hist-par,fig:box-par}).
-O RTT tem um só pico, com degraus de \SI{1}{ms} ligados ao servidor (\SI{\approx 8}{ms} nos servidores 01--03,
-\SI{\approx 10{,}5}{ms} nos 04--06 e \SI{\approx 14}{ms} no server07) e cauda longa à direita.
-A perda é a única variável quase simétrica, em torno de 5\%.
-Esse nível de perda, constante e sem efeito no throughput, é incomum.
+\subsubsection{\clA{}: homogêneo, mas assimétrico}
 
-\paragraph{\clB{}: bimodal em todas as variáveis.}
-A causa é a distância até o servidor (\cref{fig:hist-06-servidor}).
-35\% dos testes de download seguem uma rota longa (RTT \SI{\approx 116}{ms}, throughput \SI{\approx 173}{Mbps});
-os demais têm RTT de \SI{\approx 9}{ms} e \SI{\approx 860}{Mbps}. No upload, 24\% vão longe (\SI{\approx 188}{} contra \SI{\approx 765}{Mbps}).
-A média do RTT (\SI{47}{ms}) cai entre os dois picos, num valor que quase nenhum teste tem.
-A perda tem um pico em zero e cauda à direita, e os testes distantes perdem \textbf{menos} (média de 0,4\% contra 1,1\%; 77\% sem perda).
+O throughput do \clA{} se concentra junto ao teto do plano (\SI{\approx 596}{Mbps} no download e \SI{\approx 299}{Mbps} no upload),
+com uma cauda curta à esquerda formada por poucas medições ruins (\cref{fig:hist-par}).
+No boxplot (\cref{fig:box-par}), a caixa se reduz quase a uma linha, e essas medições aparecem como valores atípicos.
+O RTT tem um só pico, com degraus de cerca de \SI{1}{ms} ligados ao servidor
+(\SI{\approx 8}{ms} nos servidores 01 a 03, \SI{\approx 10{,}5}{ms} nos servidores 04 a 06 e \SI{\approx 14}{ms} no \texttt{server07}),
+e uma cauda longa à direita.
+A perda é a única variável aproximadamente simétrica, em torno de 5\%.
+Apesar de alta, ela não está associada a um throughput menor: a correlação de Spearman entre as duas é até positiva (0,22).
+Os dados não permitem explicar esse comportamento.
+
+\subsubsection{\clB{}: bimodal em todas as variáveis}
+
+No \clB{}, a bimodalidade vem da distância até o servidor (\cref{fig:hist-06-servidor}).
+No download, 35\% das medições seguem uma rota longa, com RTT de \SI{\approx 116}{ms} e throughput de \SI{\approx 173}{Mbps};
+as demais têm RTT de \SI{\approx 9}{ms} e throughput de \SI{\approx 860}{Mbps}.
+No upload, 24\% das medições seguem a rota longa (\SI{\approx 188}{} contra \SI{\approx 765}{Mbps}).
+A média do RTT (\SI{47}{ms}) cai entre os dois picos, num valor que quase nenhuma medição assume.
+A perda tem um pico em zero e cauda à direita, e as medições distantes perdem \emph{menos}:
+a perda média é de 0,4\% nelas e de 1,1\% nas próximas, e 77\% das distantes não perdem nenhum pacote.
 O boxplot mostra a dispersão, mas esconde a bimodalidade, que só aparece no histograma.
+
+\subsubsection{Relação entre as variáveis}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{eda_par_scatter.png}
-  \caption{Throughput $\times$ RTT de cada direção e perda $\times$ RTT de download. Cada ponto é um teste;
+  \caption{Throughput $\times$ RTT de cada direção e perda $\times$ RTT de download. Cada ponto é uma medição;
            a cor indica o grupo do servidor; RTT em escala logarítmica.}
   \label{fig:scatter-par}
 \end{figure}
 
-\paragraph{Dispersão (\cref{fig:scatter-par}).}
-No \clB{} há dois aglomerados bem separados, e a correlação de Spearman entre throughput e RTT de download é $-0{,}88$:
-quase toda a variação do throughput é explicada pela distância.
-Os testes dos servidores 04--06 ficam todos no aglomerado distante; os do server07 aparecem nos dois no download,
-mas só no próximo no upload (nesses testes, só o download vai longe).
+No \clB{}, os gráficos de dispersão (\cref{fig:scatter-par}) mostram dois aglomerados bem separados,
+e a correlação de Spearman entre o throughput e o RTT de download é de $-0{,}88$:
+a distância explica quase toda a variação do throughput.
+As medições com os servidores 04 a 06 estão todas no aglomerado distante; as do \texttt{server07} aparecem nos dois aglomerados
+no download, mas apenas no próximo no upload, porque nessas medições só o download segue a rota longa.
 A perda tem correlação negativa com o RTT ($-0{,}40$).
-No \clA{} há um aglomerado só; a correlação entre throughput e RTT ($-0{,}53$) existe, mas numa escala de poucos Mbps,
-e a perda cai quando o RTT sobe ($\rho = -0{,}66$), porque os servidores 01--03 (RTT \SI{\approx 8}{ms}) perdem mais que o server07.
-As variáveis, portanto, \textbf{não} são independentes dentro de um teste.
-Os modelos das seções seguintes tratam cada variável separadamente, como pede o enunciado:
-isso vale para as distribuições marginais, mas não descreve essa dependência.
+
+No \clA{}, há um único aglomerado.
+A correlação entre throughput e RTT ($-0{,}53$) existe, mas numa escala de poucos Mbps,
+e a perda diminui quando o RTT aumenta ($\rho = -0{,}66$).
+Parte dessa correlação vem do servidor, já que o \texttt{server07} tem o maior RTT e a menor perda,
+mas ela persiste dentro de cada servidor ($\rho \approx -0{,}5$ no \texttt{server07} e nos demais), e não encontramos uma explicação para ela.
+
+Assim, as variáveis \emph{não} são independentes dentro de uma medição.
+Como pede o enunciado, os modelos das seções seguintes tratam cada variável separadamente;
+eles descrevem as distribuições marginais, mas não essa dependência.
 
 \subsection{Modelos candidatos}
 \label{sec:candidatos}
 
-Para cada variável comparamos, pelo AIC ($2p - 2\ell(\hat\theta)$, menor é melhor), famílias com o suporte adequado,
-ajustadas por máxima verossimilhança aos dados de cada cliente (\cref{tab:aic}).
-O AIC só ordena os modelos entre si: o melhor deles ainda pode ajustar mal.
+Para escolher o modelo de cada variável, ajustamos por máxima verossimilhança algumas famílias com o suporte adequado
+e as comparamos pelo critério de informação de Akaike, $\text{AIC} = 2p - 2\ell(\hat\theta)$,
+em que $p$ é o número de parâmetros e $\ell(\hat\theta)$ é a log-verossimilhança maximizada (\cref{tab:aic}).
+Um AIC menor indica um modelo melhor, mas o critério só ordena os candidatos entre si: o melhor deles ainda pode ajustar mal.
 
 \begin{table}[H]
   \centering
@@ -316,21 +362,20 @@ O AIC só ordena os modelos entre si: o melhor deles ainda pode ajustar mal.
   \end{tabular}
 \end{table}
 
-\begin{itemize}
-  \item \textbf{Throughput}: a Gamma não é a melhor em nenhum cliente. No \clA{} vence a Weibull,
-        a única das quatro capaz de produzir assimetria negativa; no \clB{} vence a Normal, por pouco,
-        porque a mistura de dois picos é larga e quase simétrica no conjunto.
-  \item \textbf{RTT}: a Lognormal é a melhor nos dois clientes e a \textbf{Normal é a pior} em todos os casos,
-        porque o RTT é positivo e tem cauda longa à direita.
-  \item \textbf{Perda}: Binomial e Poisson, cuja variância é fixada pela média, perdem por muito para os modelos com
-        um parâmetro de \textbf{sobredispersão} (Binomial negativa e Beta-Binomial).
-\end{itemize}
+No throughput, a Gamma não é a melhor opção em nenhum dos clientes.
+No \clA{} vence a Weibull, a única das quatro famílias capaz de produzir assimetria negativa;
+no \clB{} vence a Normal, seguida de perto pela Weibull, porque a mistura dos dois picos tem assimetria negativa ($-0{,}58$ no download),
+que a Gamma e a Lognormal não conseguem produzir.
+No RTT, a Lognormal é a melhor nos dois clientes, e a Normal é a pior em todos os casos, porque o RTT é positivo e tem cauda longa à direita.
+Na perda, a Binomial e a Poisson, cuja variância é determinada pela média, perdem por grande margem para os modelos com
+um parâmetro de sobredispersão (Binomial negativa e Beta-Binomial).
 
-Mesmo assim, adotamos os modelos sugeridos no enunciado (\cref{tab:modelos}), porque eles têm prior \textbf{conjugada}
-para a inferência bayesiana (\cref{sec:bayes}) e estatística de razão de verossimilhança de forma fechada (Parte 2).
-O AIC mostra o custo dessa escolha, e a coluna de limitações antecipa o que o diagnóstico da \cref{sec:mle} confirma.
-A Beta-Binomial, que vence na perda, é justamente a preditiva do modelo Beta--Binomial com um teste;
-como modelo dos dados, porém, ela daria a cada teste seu próprio $p$, o que é um modelo hierárquico diferente.
+Mesmo assim, adotamos os modelos sugeridos no enunciado (\cref{tab:modelos}).
+Eles têm prior conjugada, o que dá forma fechada à inferência bayesiana da \cref{sec:bayes},
+e uma estatística de razão de verossimilhança também em forma fechada, usada na Parte~II.
+O AIC mostra o custo dessa escolha, e a última coluna da tabela antecipa as limitações que o diagnóstico da \cref{sec:mle} confirma.
+A Beta-Binomial, que vence na perda, é justamente a distribuição preditiva do modelo Beta--Binomial para uma medição;
+usá-la como modelo dos dados, porém, equivaleria a dar a cada medição a sua própria probabilidade de perda, o que é um modelo hierárquico diferente.
 
 \begin{table}[H]
   \centering
@@ -348,11 +393,11 @@ como modelo dos dados, porém, ela daria a cada teste seu próprio $p$, o que é
     RTT (down e up) &
       13: um pico, cauda longa à direita; 06: bimodal (\SI{\approx 9}{} / \SI{\approx 116}{ms}) &
       $\Normal(\mu, \sigma^2)$ &
-      dá probabilidade a RTT negativo; no 06 coloca massa entre os picos, onde quase não há testes \\
+      dá probabilidade a RTT negativo; no 06 coloca massa entre os picos, onde quase não há medições \\
     Perda &
       13: \SI{\approx 5}{\percent}, quase simétrica; 06: pico em zero, cauda à direita &
       $\Binomial(n_t, p)$, $n_t = 1000$ &
-      $p$ fixo não explica a variação entre testes (sobredispersão); $n_t$ é uma suposição \\
+      $p$ fixo não explica a variação entre medições (sobredispersão); $n_t$ é uma suposição \\
     \bottomrule
   \end{tabularx}
 \end{table}

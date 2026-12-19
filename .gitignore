@@ -5,6 +5,7 @@ __pycache__/
 
 # LaTeX (relatorio/): o PDF e os auxiliares são gerados; versione só o fonte
 relatorio/**/build/
+relatorio/*.pdf
 *.aux
 *.bbl
 *.bcf

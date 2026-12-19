@@ -1,4 +1,4 @@
-% Preâmbulo compartilhado pelos relatórios da Parte 1 e da Parte 2.
+% Preâmbulo do relatório (um único documento com as Partes 1 e 2).
 % Compila com pdfLaTeX (local via latexmk ou no Overleaf).
 
 \usepackage[T1]{fontenc}
@@ -20,6 +20,7 @@
 \usepackage{multirow}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{enumitem}
 \usepackage{csvsimple}   % \csvautobooktabular{arquivo.csv} para tabelas simples
 
 % Números com vírgula decimal: \num{593.93} -> 593,93
@@ -27,14 +28,14 @@
 \sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4, group-digits=integer}
 
 % As figuras ficam onde os notebooks as salvam; não copie PNGs para cá.
-% (caminhos relativos ao .tex principal, que fica em relatorio/parteN/)
-\graphicspath{{../../resultados/figuras/}}
-\newcommand{\tabelas}{../../resultados/tabelas}
+% (caminhos relativos ao .tex principal, relatorio/main.tex)
+\graphicspath{{../resultados/figuras/}}
+\newcommand{\tabelas}{../resultados/tabelas}
 
 % Referências
 \usepackage{csquotes}
 \usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
-\addbibresource{../comum/referencias.bib}
+\addbibresource{comum/referencias.bib}
 
 % Links (por último)
 \usepackage[hidelinks]{hyperref}
@@ -55,4 +56,4 @@
 \newcommand{\clA}{\texttt{client13}}
 \newcommand{\clB}{\texttt{client06}}
 
-\input{../comum/metadados}
+\input{comum/metadados}

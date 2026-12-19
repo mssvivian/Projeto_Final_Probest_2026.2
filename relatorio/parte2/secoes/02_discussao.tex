@@ -1,40 +1,58 @@
 \section{Discussão e conclusão}
-\label{sec:discussao}
+\label{sec:discussao-lrt}
 
-\paragraph{Interpretação.}
-O RTT dos dois clientes é diferente, e o teste confirma o que a EDA mostrava: o \clB{} tem RTT médio quatro vezes maior,
-porque cerca de um terço dos seus testes usa rotas distantes.
-No throughput de download, o teste \textbf{não rejeita} a igualdade das médias (594 $\times$ \SI{611}{Mbps}).
-Isso \emph{não} quer dizer que os clientes se comportam igual: o \clA{} tem um pico estreito no teto do plano e o \clB{},
-uma mistura larga que vai de menos de 100 a mais de \SI{900}{Mbps}.
-O LRT do modelo Gamma com $k$ comum compara apenas as \textbf{taxas}, isto é, as médias; diferenças de forma e de dispersão ficam fora do teste.
-Não rejeitar $H_0$ significa apenas que os dados não mostram diferença entre as médias com esse modelo.
+\subsection{Interpretação}
 
-\paragraph{Hipóteses violadas.}
-\begin{itemize}
-  \item \textbf{Parâmetro comum}: o teste supõe o mesmo $k$ (ou o mesmo $\sigma^2$) nos dois grupos, mas os MLEs individuais são muito diferentes
-        ($\hat k$ = 349 e 1,9; $\hat\sigma^2$ do RTT de download = 32 e \SI{3190}{ms^2}).
-        No RTT isso não muda a decisão; no throughput de download, muda: com o $k$ do \clA{}, $W = 84$ e o teste rejeitaria.
-        O ``$k$ conhecido'' é, na prática, uma escolha que decide o teste quando as médias são próximas.
-        Por isso conferimos a decisão com o teste de Welch, que não supõe forma comum e também não rejeita.
-  \item \textbf{Modelo correto}: a Parte 1 mostrou que nem a Gamma nem a Normal descrevem bem os dados (bimodalidade do \clB{},
-        teto do plano no \clA{}). Com o modelo errado, $W$ não segue exatamente uma $\chi^2_1$ sob $H_0$, e o nível real do teste pode diferir de 5\%.
-  \item \textbf{Independência}: a Parte 1 não encontrou autocorrelação relevante no throughput e no RTT, o que sustenta essa hipótese,
-        mas os testes do mesmo cliente compartilham rede e servidores, e a independência não é garantida.
-\end{itemize}
+O teste confirma o que a análise exploratória já mostrava sobre o RTT: o do \clB{} é, em média, quatro vezes maior,
+porque cerca de um terço das suas medições segue rotas longas.
+No throughput de download, o teste não rejeita a igualdade das médias (594 e \SI{611}{Mbps}).
+Isso \emph{não} significa que os dois clientes se comportam da mesma forma:
+o \clA{} tem um pico estreito no teto do plano, e o \clB{}, uma mistura larga que vai de menos de 100 a mais de \SI{900}{Mbps}.
+O LRT do modelo Gamma com $k$ comum compara apenas as taxas, ou seja, as médias, e diferenças de forma e de dispersão ficam fora do teste.
+Não rejeitar $H_0$ significa apenas que, com esse modelo, os dados não mostram diferença entre as médias.
 
-\paragraph{Tamanho da amostra.}
-A distribuição $\chi^2_1$ de $-2\log\Lambda$ é assintótica; com $n_A + n_B \approx 1200$ testes, o tamanho da amostra não é o problema.
-O efeito de $n$ está no \textbf{poder}: com esses tamanhos, o teste do RTT detectaria diferenças de \SI{4,4}{ms} (download) e \SI{4,0}{ms} (upload),
-muito menores que as observadas (35 e \SI{21}{ms}); o do download, com $\hat k = 4{,}05$, detectaria diferenças de cerca de 5,7\% da média (\SI{\approx 34}{Mbps}),
-e a diferença observada é de \SI{17}{Mbps}.
-O outro lado do poder alto aparece no par de controle: com $n \approx 500$ por grupo, uma diferença de 7\% no upload já é significativa,
-embora talvez sem importância prática.
-Significância estatística e relevância prática são, portanto, coisas distintas.
+\subsection{Hipóteses violadas}
 
-\paragraph{Limitações e conclusão.}
-O LRT com parâmetro conhecido tem fórmulas fechadas e é fácil de aplicar, mas só compara médias e depende da escolha do parâmetro ``conhecido''.
-No par escolhido, ele detecta corretamente a diferença de RTT, que é grande e robusta a qualquer escolha de $\sigma^2$.
-No throughput de download, a conclusão (médias iguais) é sustentada também pelo teste de Welch, mas a igualdade das médias esconde distribuições muito diferentes.
-Alternativas mais adequadas seriam estimar $k$ separadamente para cada cliente (o que muda o número de graus de liberdade),
-usar um modelo de mistura para o \clB{} ou comparar distribuições inteiras (por exemplo, com um teste de Kolmogorov--Smirnov de duas amostras).
+O teste depende de três hipóteses, e nenhuma delas vale integralmente para este par.
+
+A primeira é a de um parâmetro comum.
+O teste supõe o mesmo $k$, ou o mesmo $\sigma^2$, para os dois clientes,
+mas as estimativas individuais são muito diferentes ($\hat k$ de 349 e de 1,9; $\hat\sigma^2$ do RTT de download de 32 e de \SI{3190}{ms^2}).
+No RTT, isso não altera a decisão; no throughput de download, altera: com o $k$ do \clA{}, $W = 84$, e o teste rejeitaria $H_0$.
+Na prática, o ``$k$ conhecido'' é uma escolha que decide o resultado quando as médias são próximas.
+Por isso conferimos a decisão com o teste de Welch, que não supõe forma comum e também não rejeita $H_0$.
+
+A segunda é a de que o modelo está correto.
+A Parte~I (\cref{sec:mle}) mostrou que nem a Gamma nem a Normal descrevem bem os dados, por causa da bimodalidade do \clB{} e do teto do plano do \clA{}.
+Com o modelo errado, $W$ não segue exatamente uma $\chi^2_1$ sob $H_0$, e o nível real do teste pode ser diferente de 5\%.
+
+A terceira é a independência entre medições.
+A Parte~I não encontrou autocorrelação relevante no throughput nem no RTT, o que sustenta essa hipótese,
+mas as medições de um mesmo cliente compartilham a rede e os servidores, e a independência não está garantida.
+
+\subsection{Tamanho da amostra e poder}
+
+A distribuição $\chi^2_1$ de $-2\log\Lambda$ sob $H_0$ é assintótica.
+Com $n_A + n_B \approx 1200$ medições, a aproximação é boa, e o tamanho da amostra afeta principalmente o \emph{poder} do teste.
+No RTT, com esses tamanhos, uma diferença entre as médias amostrais já é significativa a partir de \SI{4,4}{ms} no download e de \SI{4,0}{ms} no upload,
+e uma diferença verdadeira de \SI{6,3}{} e \SI{5,7}{ms}, respectivamente, seria detectada com poder de 80\%.
+As diferenças observadas, de 35 e \SI{21}{ms}, são muito maiores.
+No throughput de download, com $\hat k = 4{,}05$, a diferença é significativa a partir de 5,7\% da média (\SI{\approx 34}{Mbps})
+e seria detectada com poder de 80\% a partir de 8,1\% (\SI{\approx 49}{Mbps}); a diferença observada é de \SI{17}{Mbps}.
+O teste não tem, portanto, poder suficiente para descartar diferenças dessa ordem: não rejeitar $H_0$ não prova que as médias sejam iguais.
+
+O poder elevado também tem um lado negativo, visível no par de controle:
+com cerca de 500 medições por cliente, uma diferença de 7\% no upload já é significativa, embora possa não ter importância prática.
+Significância estatística e relevância prática são coisas distintas.
+
+\subsection{Limitações e conclusão}
+
+O LRT com parâmetro conhecido leva a fórmulas fechadas e é simples de aplicar, mas compara apenas médias
+e depende da escolha do parâmetro tratado como conhecido.
+No par escolhido, ele detecta a diferença de RTT, que é grande e não depende da variância suposta.
+No throughput de download, a conclusão de que as médias são iguais é sustentada também pelo teste de Welch,
+mas essa igualdade esconde distribuições muito diferentes.
+Uma alternativa mais adequada seria permitir um $k$ diferente para cada cliente e testar diretamente $H_0: k_A/\beta_A = k_B/\beta_B$;
+o teste continuaria com 1 grau de liberdade, mas sem fórmula fechada.
+Outras possibilidades seriam usar um modelo de mistura para o \clB{} ou comparar as distribuições inteiras,
+por exemplo com o teste de Kolmogorov--Smirnov para duas amostras.

@@ -1,13 +1,12 @@
 ﻿# Compila o relatório no Windows e abre o PDF.
 #
+# Gera um único PDF com as Partes 1 e 2 (relatorio\build\main.pdf).
+#
 # Uso (no PowerShell, dentro da pasta relatorio):
-#   .\compilar.ps1            # compila a Parte 1
-#   .\compilar.ps1 parte2     # compila a Parte 2
+#   .\compilar.ps1
 #
 # Se o PowerShell recusar o script por política de execução, rode uma vez:
 #   powershell -ExecutionPolicy Bypass -File .\compilar.ps1
-
-param([ValidateSet('parte1', 'parte2')][string]$Parte = 'parte1')
 
 $ErrorActionPreference = 'Stop'
 
@@ -56,10 +55,10 @@ if (-not (Get-Command perl -ErrorAction SilentlyContinue)) {
     $env:Path = "C:\Strawberry\perl\bin;C:\Strawberry\c\bin;$env:Path"
 }
 
-$pasta = Join-Path $PSScriptRoot $Parte
+$pasta = $PSScriptRoot
 Push-Location $pasta
 try {
-    Write-Host "Compilando $Parte (a primeira vez pode demorar, porque o MiKTeX baixa os pacotes)..." -ForegroundColor Cyan
+    Write-Host "Compilando o relatório (a primeira vez pode demorar, porque o MiKTeX baixa os pacotes)..." -ForegroundColor Cyan
     & $latexmk -interaction=nonstopmode
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Erro na compilação. Veja $pasta\build\main.log" -ForegroundColor Red

@@ -1,13 +1,15 @@
 \section{Uso de ferramentas de IA e código}
-\label{sec:ia-codigo}
+\label{sec:ia-codigo-lrt}
 
-Usamos um assistente de IA (Claude, da Anthropic, via Claude Code) como apoio para escrever o notebook \texttt{06\_lrt.ipynb},
-revisar as demonstrações das estatísticas $-2\log\Lambda$ e redigir e organizar este relatório em LaTeX.
+Assim como na Parte~I, usamos um assistente de IA (Claude, da Anthropic, por meio do Claude Code)
+para escrever o notebook desta parte, revisar as demonstrações das estatísticas $-2\log\Lambda$ e redigir e organizar o relatório em \LaTeX.
 A escolha do par, a forma de estimar $k$ e $\sigma^2$ e a interpretação dos resultados foram discutidas e decididas pelo grupo.
 
-As saídas foram verificadas de forma independente:
-as fórmulas fechadas de $W$ foram conferidas, no próprio notebook, contra $-2\log(L_0/L_1)$ calculado diretamente com as densidades do \texttt{scipy};
-o $\hat k$ comum foi obtido com o mesmo Newton--Raphson já validado na Parte 1;
-e a decisão do throughput foi confirmada com um teste que não depende das hipóteses do modelo (Welch).
+Os resultados foram verificados de forma independente.
+As fórmulas fechadas de $W$ foram comparadas com $-2\log(L_0/L_1)$ calculado diretamente com as densidades da SciPy;
+o $\hat k$ comum foi obtido com o mesmo método de Newton--Raphson validado na Parte~I;
+e a decisão sobre o throughput foi confirmada com um teste que não depende das hipóteses do modelo, o de Welch.
 
-Código, dados e tabelas: \linkcodigo{} (notebook \texttt{06\_lrt.ipynb}; resultados em \texttt{resultados/tabelas/lrt\_*.csv}).
+O código está disponível em \linkcodigo.
+Os cálculos desta parte estão no notebook \texttt{06\_lrt.ipynb},
+e as tabelas de resultados, nos arquivos \texttt{resultados/tabelas/lrt\_*.csv}.

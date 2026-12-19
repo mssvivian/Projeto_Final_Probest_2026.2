@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
 # Compila o relatório no Linux e abre o PDF.
 #
+# Gera um único PDF com as Partes 1 e 2 (relatorio/build/main.pdf).
+#
 # Uso (dentro da pasta relatorio):
-#   ./compilar.sh            # compila a Parte 1
-#   ./compilar.sh parte2     # compila a Parte 2
+#   ./compilar.sh
 # (se der "permissão negada": chmod +x compilar.sh)
 
 set -euo pipefail
-
-PARTE="${1:-parte1}"
-if [[ "$PARTE" != "parte1" && "$PARTE" != "parte2" ]]; then
-    echo "Uso: $0 [parte1|parte2]" >&2
-    exit 1
-fi
 
 instalar_latex() {
     echo "LaTeX não encontrado (ou incompleto). Instalando; vai pedir a senha do sudo..."
@@ -38,8 +33,8 @@ if ! command -v latexmk >/dev/null || ! command -v biber >/dev/null \
     instalar_latex
 fi
 
-cd "$(dirname "$0")/$PARTE"
-echo "Compilando $PARTE..."
+cd "$(dirname "$0")"
+echo "Compilando o relatório..."
 if ! latexmk -interaction=nonstopmode; then
     echo "Erro na compilação. Veja $(pwd)/build/main.log" >&2
     exit 1

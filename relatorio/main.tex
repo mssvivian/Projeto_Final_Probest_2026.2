@@ -1,0 +1,29 @@
+\documentclass[11pt]{article}
+\input{comum/preambulo}
+
+\hypersetup{pdftitle={Projeto Final -- \disciplina}, pdfauthor={Hugo Antunes, Vivian Souza}}
+
+\begin{document}
+\input{comum/capa}
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+
+% ---------------------------------------------------------------- Parte 1
+\part{Análise exploratória, máxima verossimilhança e inferência bayesiana}
+\input{parte1/secoes/01_introducao}
+\input{parte1/secoes/02_dataset}
+\input{parte1/secoes/03_eda}
+\input{parte1/secoes/04_modelagem}
+\input{parte1/secoes/05_discussao}
+\input{parte1/secoes/06_ia_codigo}
+
+% ---------------------------------------------------------------- Parte 2
+\clearpage
+\part{Teste da razão de verossimilhança}
+\input{parte2/secoes/01_teste_hipotese}
+\input{parte2/secoes/02_discussao}
+\input{parte2/secoes/03_ia_codigo}
+
+\printbibliography[heading=bibintoc, title={Referências}]
+\end{document}

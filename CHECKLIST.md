@@ -21,7 +21,11 @@
 - [x] Origem dos dados documentada: `ndt_tests_corrigido.csv` fornecido pela professora (o enunciado o chama de `ndt_tests_tratado.csv`)
 - [x] `01_eda` e `02_escolha_grupos` passaram a usar `comum.py`
 - [x] Publicar o repositório no GitHub: https://github.com/mssvivian/Projeto_Final_Probest_2026.2 (conferir se está público antes da entrega)
-- [x] Formato do relatório: LaTeX (`relatorio/comum/`: preâmbulo, metadados, referências; `relatorio/parte1/` e `relatorio/parte2/` ainda vazios)
+- [x] `README.md` na raiz: instalação, ordem de execução (01 → 07), reprodutibilidade
+- [x] `07_verificacao.ipynb`: MLE em dados simulados, posterior conjugada × grade, calibração dos ICs, tamanho/poder do LRT, permutação com dados reais → `resultados/tabelas/verif_*.csv`
+- [x] Reprodutibilidade testada: ambiente novo + `requirements.txt`, notebooks rodados do zero → tabelas idênticas
+- [ ] Commit + push de tudo (notebooks, relatório, README, 07) e conferir se o repositório está público
+- [x] Formato do relatório: LaTeX, **um único PDF** (`relatorio/main.tex` com `\part` para a Parte 1 e a Parte 2; seções em `relatorio/parte1/secoes/` e `relatorio/parte2/secoes/`)
 
 ---
 
@@ -61,7 +65,7 @@
 - [x] E[θ | dados] × θ̂_MLE da 3.2 (+ MLE do treino para separar efeito da prior) → `bayes_mle_vs_posterior.csv`
 - [x] *Bônus:* prior forte e errada; sensibilidade à prior do throughput (a₀); sensibilidade a nₜ; simulação da Beta-prime; posterior × média do teste (com ruído do teste); razão de variância sem vazamento
 
-### Relatório Parte 1 (`relatorio/parte1/`)
+### Relatório — Parte 1 (`relatorio/parte1/secoes/`)
 - [x] 1. Introdução (objetivo, análises, hipóteses iniciais)
 - [x] 2. Descrição do dataset (variáveis, unidades, período 01–30/08/2025, pré-processamento, os 7 valores inválidos)
 - [x] 3. EDA (quantis, servidores, clientes, escolha do par, estatísticas, gráficos, modelos candidatos)
@@ -100,11 +104,11 @@
 - [x] Efeito do tamanho da amostra (n ≈ 500–650) no poder do teste
 - [x] *Bônus:* par de controle client02 × client03: download e RTT não rejeitam; upload rejeita (W = 6,3, diferença de 7%)
 
-### Relatório Parte 2 (`relatorio/parte2/`)
+### Relatório — Parte 2 (`relatorio/parte2/secoes/`)
 - [x] 1. Teste de hipótese (respostas aos itens)
 - [x] 2. Discussão e conclusão (interpretação, limitações)
 - [x] 3. Uso de IA + link do código
 
 ## Antes da entrega
 - [ ] Conferir se o repositório no GitHub está público
-- [ ] Revisão final dos dois PDFs pelo grupo; trocar `\finalfalse` por `\finaltrue` em `relatorio/comum/preambulo.tex`
+- [ ] Revisão final do PDF (`relatorio/build/main.pdf`) pelo grupo; trocar `\finalfalse` por `\finaltrue` em `relatorio/comum/preambulo.tex`

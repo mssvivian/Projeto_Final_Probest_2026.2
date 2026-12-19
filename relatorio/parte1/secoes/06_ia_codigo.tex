@@ -1,21 +1,24 @@
 \section{Uso de ferramentas de IA e código}
 \label{sec:ia-codigo}
 
-Usamos um assistente de IA (Claude, da Anthropic, via Claude Code) como apoio em três frentes:
-\begin{itemize}
-  \item \textbf{Código}: rascunhos das funções de carregamento (\texttt{comum.py}), dos gráficos e das rotinas de ajuste
-        (Newton--Raphson da Gamma, atualizações conjugadas, preditivas);
-  \item \textbf{Matemática}: conferência das derivações dos estimadores e das fórmulas da posterior e da preditiva;
-  \item \textbf{Texto}: revisão da redação dos notebooks e do relatório e organização do LaTeX.
-\end{itemize}
-As decisões de análise (par escolhido, divisão cronológica, priors, interpretação) foram discutidas e tomadas pelo grupo.
+Usamos um assistente de IA (Claude, da Anthropic, por meio do Claude Code) como apoio em três tarefas.
+No código, ele produziu rascunhos das funções de carregamento dos dados, dos gráficos e das rotinas de ajuste
+(o método de Newton--Raphson para a Gamma, as atualizações conjugadas e as distribuições preditivas).
+Na parte matemática, foi usado para conferir as derivações dos estimadores e as fórmulas da posterior e da preditiva.
+No texto, ajudou a revisar a redação dos notebooks e deste relatório e a organizar o documento em \LaTeX.
+As decisões de análise, como a escolha do par, a divisão cronológica, as priors e a interpretação dos resultados,
+foram discutidas e tomadas pelo grupo.
 
-Nada do que a ferramenta produziu foi aceito sem verificação.
-Os estimadores foram conferidos com o \texttt{scipy} (\texttt{gamma.fit}) e em amostras simuladas com parâmetros conhecidos;
-as médias e variâncias das preditivas, com as distribuições do \texttt{scipy} (\texttt{assert} nos notebooks);
-a preditiva Beta-prime, por simulação em dois passos;
-e os números citados no relatório foram conferidos com as tabelas geradas pelos notebooks, que podem ser executados de novo do início ao fim.
+Nenhum resultado produzido pela ferramenta foi aceito sem verificação.
+Os estimadores foram comparados com a função \texttt{gamma.fit} da SciPy e testados em amostras simuladas com parâmetros conhecidos;
+as médias e variâncias das preditivas foram comparadas com as distribuições correspondentes da SciPy;
+a preditiva Beta-prime foi conferida por simulação;
+e os números citados no relatório foram conferidos com as tabelas geradas pelos notebooks,
+que podem ser executados novamente do início ao fim.
 
-Código, dados e tabelas: \linkcodigo.
-Os notebooks \texttt{01\_eda} a \texttt{05\_bayes} correspondem às \cref{sec:eda,sec:mle,sec:bayes};
-as dependências estão em \texttt{requirements.txt}.
+O código, os dados e as tabelas estão disponíveis em \linkcodigo.
+A análise exploratória (\cref{sec:eda}) está nos notebooks \texttt{01\_eda}, \texttt{02\_escolha\_grupos} e \texttt{03\_eda\_par};
+a máxima verossimilhança (\cref{sec:mle}), no \texttt{04\_mle}; e a inferência bayesiana (\cref{sec:bayes}), no \texttt{05\_bayes}.
+O pré-processamento comum a todos eles está no módulo \texttt{comum.py}, e as dependências, em \texttt{requirements.txt}.
+As tabelas completas de estatísticas descritivas por cliente e por servidor, que incluem todos os quantis calculados,
+estão na pasta \texttt{resultados/tabelas}.
